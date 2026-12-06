@@ -18,10 +18,15 @@ camera ─► eyes.py ──MQTT──► brain Pi (screen, buttons, schedule)
 ## 1. Setup (on the eyes Pi)
 
 ```bash
-cd ~/drsimi_eyes
-python3 -m venv .venv && source .venv/bin/activate
+git clone -b Fall2026 https://github.com/cgyh98/Interactive-Lab-Hub.git
+cd Interactive-Lab-Hub/dr-simi/eyes
+python3 -m venv .venv --system-site-packages && source .venv/bin/activate
 pip install -r requirements.txt
+python3 -c "import face_engine; face_engine.ensure_models()"   # downloads the models
+python3 -m pytest -q -s       # 12 passed; also prints how fast the Pi recognizes a face
 ```
+The last two tests use the real models, two public test photos (downloaded to /tmp, never saved
+in the repo) and a local Mosquitto, so install the broker first (below) or they are skipped.
 
 The first run downloads the two models (~38 MB total) into `models/`. If the Pi has no internet,
 download them on a laptop and copy them in:

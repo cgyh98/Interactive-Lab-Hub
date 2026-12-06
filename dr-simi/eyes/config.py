@@ -28,7 +28,8 @@ CONFIRM_FRAMES = 3        # same person must match this many frames in a row
 VERIFY_TIMEOUT_S = 10.0   # default time to find the user after a verify request
 
 # ---------------- face database ----------------
-DB_PATH = BASE / "data" / "faces.npz"   # embeddings only, no photos are stored
+import os
+DB_PATH = Path(os.environ.get("DRSIMI_EYES_DB") or BASE / "data" / "faces.npz")   # embeddings only, no photos are stored
 SAMPLES_PER_USER = 15
 
 # ---------------- presence (wake the screen) ----------------
