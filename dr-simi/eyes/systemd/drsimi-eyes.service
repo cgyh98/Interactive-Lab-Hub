@@ -1,18 +1,23 @@
 # Starts the eyes service at boot and restarts it if it crashes.
+# Paths assume the repo is cloned at /home/pi/Interactive-Lab-Hub (edit User / paths if not).
 # Install:
 #   sudo cp systemd/drsimi-eyes.service /etc/systemd/system/
 #   sudo systemctl daemon-reload && sudo systemctl enable --now drsimi-eyes
 # Logs:  journalctl -u drsimi-eyes -f
+# Stop it while running eyes.py / enroll.py by hand (they need the camera):
+#   sudo systemctl stop drsimi-eyes      (start it again with: sudo systemctl start drsimi-eyes)
 [Unit]
 Description=Dr. Simi eyes (face recognition)
-After=network-online.target
+After=network-online.target mosquitto.service
 Wants=network-online.target
+StartLimitIntervalSec=0
 
 [Service]
 User=pi
-WorkingDirectory=/home/pi/drsimi_eyes
-ExecStart=/home/pi/drsimi_eyes/.venv/bin/python eyes.py
-Restart=on-failure
+WorkingDirectory=/home/pi/Interactive-Lab-Hub/dr-simi/eyes
+ExecStart=/home/pi/Interactive-Lab-Hub/dr-simi/eyes/.venv/bin/python eyes.py
+# the webcam can show up a few seconds after boot: keep retrying instead of giving up
+Restart=always
 RestartSec=3
 Environment=PYTHONUNBUFFERED=1
 

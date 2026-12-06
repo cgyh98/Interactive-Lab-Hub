@@ -157,6 +157,8 @@ class Eyes:
                 if not self.verifier.active:
                     time.sleep(max(0.0, 1.0 / config.IDLE_FPS - (time.monotonic() - t0)))
         finally:
+            # don't leave a stale retained "present: true" behind for the brain
+            self.client.publish(config.TOPIC_PRESENCE, json.dumps({"present": False, "faces": 0}), qos=1, retain=True)
             self.client.publish(config.TOPIC_STATUS, "offline", qos=1, retain=True)
             self.client.loop_stop()
             self.client.disconnect()
