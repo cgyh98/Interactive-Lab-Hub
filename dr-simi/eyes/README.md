@@ -37,7 +37,8 @@ sudo apt install -y mosquitto mosquitto-clients
 echo -e "listener 1883\nallow_anonymous true" | sudo tee /etc/mosquitto/conf.d/drsimi.conf
 sudo systemctl restart mosquitto
 ```
-Then set `MQTT_HOST` in `config.py` (on the eyes Pi) to the brain Pi's IP address.
+Then point the eyes Pi at it: set `DRSIMI_MQTT_HOST` to the brain Pi's IP address, either in
+`dr-simi/.env` (copy `dr-simi/.env.example`) or as an environment variable.
 
 ## 2. Enroll users
 

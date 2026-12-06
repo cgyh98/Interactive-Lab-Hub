@@ -48,6 +48,8 @@ class Eyes:
     # ---------- MQTT ----------
     def _make_client(self):
         c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=config.MQTT_CLIENT_ID)
+        if config.MQTT_USERNAME:
+            c.username_pw_set(config.MQTT_USERNAME, config.MQTT_PASSWORD)
         c.will_set(config.TOPIC_STATUS, "offline", qos=1, retain=True)
         c.on_connect = self._on_connect
         c.on_message = self._on_message

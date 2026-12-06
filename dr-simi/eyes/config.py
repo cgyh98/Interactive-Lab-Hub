@@ -39,10 +39,23 @@ ANNOUNCE_SEEN = True      # also say who is in front of the camera (when idle)
 ANNOUNCE_EVERY_S = 3.0
 
 # ---------------- MQTT ----------------
-MQTT_HOST = "localhost"   # IP of the Pi running the broker (e.g. the brain Pi)
-MQTT_PORT = 1883
+# Set with DRSIMI_MQTT_HOST / _PORT / _USERNAME / _PASSWORD / DRSIMI_TOPIC_PREFIX,
+# in the environment or in dr-simi/.env (see dr-simi/.env.example).
+try:                                     # inside the repo: same settings as every service
+    import sys
+    sys.path.insert(0, str(BASE.parent))
+    from shared.settings import mqtt_settings
+    _m = mqtt_settings()
+    MQTT_HOST, MQTT_PORT, MQTT_USERNAME, MQTT_PASSWORD, TOPIC_PREFIX = \
+        _m.host, _m.port, _m.username, _m.password, _m.prefix
+except ImportError:                      # eyes/ copied on its own: plain environment variables
+    import os
+    MQTT_HOST = os.environ.get("DRSIMI_MQTT_HOST") or "localhost"   # IP of the Pi running the broker
+    MQTT_PORT = int(os.environ.get("DRSIMI_MQTT_PORT") or 1883)
+    MQTT_USERNAME = os.environ.get("DRSIMI_MQTT_USERNAME") or None
+    MQTT_PASSWORD = os.environ.get("DRSIMI_MQTT_PASSWORD") or None
+    TOPIC_PREFIX = (os.environ.get("DRSIMI_TOPIC_PREFIX") or "drsimi").strip("/")
 MQTT_CLIENT_ID = "drsimi-eyes"
-TOPIC_PREFIX = "drsimi"
 
 TOPIC_VERIFY_REQ = f"{TOPIC_PREFIX}/eyes/verify"   # brain -> eyes
 TOPIC_VERIFY_RES = f"{TOPIC_PREFIX}/eyes/result"   # eyes -> brain

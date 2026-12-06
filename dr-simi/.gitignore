@@ -1,0 +1,8 @@
+# secrets (broker login) live here, never commit them
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+
+# the repo-wide .gitignore has a "__*" rule; keep Python package files
+!__init__.py
