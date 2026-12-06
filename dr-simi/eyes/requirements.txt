@@ -1,0 +1,4 @@
+opencv-python-headless>=4.8   # use opencv-python instead if you want --preview windows
+numpy>=1.23
+paho-mqtt>=2.0
+pytest>=7                     # only for running the tests
