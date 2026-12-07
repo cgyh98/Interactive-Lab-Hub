@@ -10,7 +10,8 @@ BASE = Path(__file__).resolve().parent
 CAMERA_INDEX = 0          # /dev/video0 (USB webcam). Try 1 if it doesn't open.
 FRAME_WIDTH = 640
 FRAME_HEIGHT = 480
-ROTATE_180 = False        # set True if the camera is mounted upside down
+ROTATE = 0                # degrees clockwise to turn the picture upright: 0, 90, 180 or 270
+                          # (camera mounted sideways / upside down). DRSIMI_EYES_ROTATE in dr-simi/.env overrides it.
 
 # ---------------- models (downloaded on first run) ----------------
 MODEL_DIR = BASE / "models"
@@ -57,6 +58,11 @@ except ImportError:                      # eyes/ copied on its own: plain enviro
     MQTT_PASSWORD = os.environ.get("DRSIMI_MQTT_PASSWORD") or None
     TOPIC_PREFIX = (os.environ.get("DRSIMI_TOPIC_PREFIX") or "drsimi").strip("/")
 MQTT_CLIENT_ID = "drsimi-eyes"
+
+# read after the .env is loaded above
+ROTATE = int(os.environ.get("DRSIMI_EYES_ROTATE") or ROTATE) % 360
+if ROTATE not in (0, 90, 180, 270):
+    raise ValueError(f"DRSIMI_EYES_ROTATE must be 0, 90, 180 or 270 (got {ROTATE})")
 
 TOPIC_VERIFY_REQ = f"{TOPIC_PREFIX}/eyes/verify"   # brain -> eyes
 TOPIC_VERIFY_RES = f"{TOPIC_PREFIX}/eyes/result"   # eyes -> brain

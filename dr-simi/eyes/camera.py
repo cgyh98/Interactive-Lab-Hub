@@ -11,6 +11,9 @@ import cv2
 import config
 
 
+_ROTATIONS = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
+
+
 class Camera:
     def __init__(self, source=config.CAMERA_INDEX):
         self.source = source
@@ -40,8 +43,8 @@ class Camera:
                     continue
                 time.sleep(0.05)
                 continue
-            if config.ROTATE_180:
-                frame = cv2.rotate(frame, cv2.ROTATE_180)
+            if config.ROTATE:
+                frame = cv2.rotate(frame, _ROTATIONS[config.ROTATE])
             with self._lock:
                 self._frame, self._ts = frame, time.monotonic()
             if self._is_file:
