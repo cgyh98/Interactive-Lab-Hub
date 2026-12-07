@@ -27,7 +27,8 @@ class SimGesture:
 class Apds9960:
     """Qwiic address 0x39 (fixed). Tested 2026-12-06: ambient light works; with the library defaults
     proximity only reacts when the sensor is covered (1-3 at 5 cm), so a wave won't wake the screen yet.
-    Check it with tools/apds_check.py (--boost tries max LED boost + gain)."""
+    Check it with tools/apds_check.py (--boost tries max LED boost + gain).
+    DROPPED 2026-12-07 (see CLAUDE.md §2b): the brain Pi runs `--sim gesture`; kept for a possible comeback."""
     def __init__(self, log, threshold: int = 40, cooldown_s: float = 1.5):
         import board
         from adafruit_apds9960.apds9960 import APDS9960

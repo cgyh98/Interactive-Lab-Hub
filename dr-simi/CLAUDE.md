@@ -14,7 +14,7 @@ the green button lights up, the user presses it, and the right pills drop into a
 Edmond Kong (hardware assembly). The software lives here.
 
 **User flow (the demo):**
-1. The user waves at the gesture sensor (or the camera sees someone) → the screen wakes up
+1. The camera sees someone (or they touch the screen / press a button) → the screen wakes up
 2. A dose comes due → screen + spoken reminder ("Hi Gabi, time for your Vitamin D")
 3. The camera verifies the user's face → **green** button lights up (or **red** if it's not the right person)
 4. The user presses green → the gates for each medication drop the right number of pills into the tray
@@ -28,7 +28,7 @@ Edmond Kong (hardware assembly). The software lives here.
 |---|---|---|
 | **Eyes** | Face recognition, presence | USB webcam (~55 × 100 × 45 mm, behind a lens hole) |
 | **Hands** | Dispensing | PCA9685 servo board (I2C 0x40), **3 servos** (SG90 / MS18) on **channels 0, 1, 2**, one per pill gate, with a separate 5V servo supply |
-| **Brain** | Schedule, UI, alarms, coordination | **Hosyond 5" MIPI DSI touchscreen, 800 × 480**, capacitive (basically single-touch), PWM backlight · **2 SparkFun Qwiic LED buttons** (green + red) · **APDS-9960** gesture/proximity/light sensor (Qwiic) · **speaker** (USB or I2S) |
+| **Brain** | Schedule, UI, alarms, coordination | **Hosyond 5" MIPI DSI touchscreen, 800 × 480**, capacitive (basically single-touch), PWM backlight · **2 SparkFun Qwiic LED buttons** (green + red) · ~~**APDS-9960** gesture/proximity/light sensor (Qwiic)~~ (dropped 2026-12-07, see §2b) · **speaker** (USB or I2S) |
 
 **I2C addresses on the brain Pi's Qwiic chain:** APDS-9960 = `0x39` (fixed). Qwiic Button default = `0x6F`.
 **Both buttons ship as 0x6F**, so change one (e.g. red → `0x6E`) with the SparkFun library's `set_I2C_address()` before chaining them.
@@ -100,12 +100,16 @@ Each gate is a stack, bottom → top:
 | USB webcam | ~55 W × 100 H × 45 D mm, on the camera shelf behind the lens hole |
 | Speaker | ~45 W × 80 H × 31 D mm (USB, or an I2S amp like MAX98357A) |
 | 2 × SparkFun Qwiic LED buttons | green + red, Qwiic chain on the brain Pi, change one address |
-| APDS-9960 (Qwiic) | wave-to-wake (proximity ~10–20 cm) + ambient light for auto-brightness. Swipes are a bonus only |
+| ~~APDS-9960 (Qwiic)~~ | **Dropped 2026-12-07.** Was for wave-to-wake + auto-brightness; see the decisions below |
 
 ### Design decisions already made (don't reopen without asking)
 - Swinging-disc gate on regular 180° servos (not a full-rotation gacha wheel / steppers).
 - Touchscreen replaces the joystick. **Physical green/red buttons stay** as the confirm step.
-- Presence = camera + APDS-9960 (no PIR, no IMU).
+- Presence = **camera only** (no PIR, no IMU). **APDS-9960 dropped (2026-12-07):** on the brain Pi its proximity only reacted
+  when the sensor was covered (1–3 at 5 cm with library defaults; max LED boost + gain just saturated), and the camera,
+  touchscreen and buttons already wake the screen. The brain runs it as the stand-in (`DRSIMI_BRAIN_ARGS="--sim gesture"`
+  in the brain Pi's `.env`): no wave-to-wake, fixed screen brightness. The code (`brain/devices/gesture.py`,
+  `brain/tools/apds_check.py`) stays, so it can come back as a bonus. The front-panel window can stay or be left blank.
 - Speaker with spoken reminders (not just a buzzer).
 - Fabrication files (STL, laser DXF/SVG/PDF, OpenSCAD + panel generator) exist. Gabriela has them as `dr-simi-fabrication.zip`, which belongs in `dr-simi/fabrication/`.
 
@@ -255,8 +259,9 @@ Leave clear `TODO(team)` spots for photos/video and anything only the team knows
 
 ## 8. Open questions (ask Gabriela when they come up)
 **Decided (2026-12-06):** broker = local Mosquitto on the **brain Pi** · speaker = **USB** · voice = **piper** ·
-eyes Pi is up (`frambuesa2`, systemd `drsimi-eyes`, gabi + jacey enrolled) · the brain is built and tested on a laptop
+eyes Pi is up (`frambuesa2`, systemd `drsimi-eyes`, gabi + jacey + edmond enrolled) · the brain is built and tested on a laptop
 with `--sim` until the brain Pi is set up.
+**Decided (2026-12-07):** APDS-9960 dropped (see §2b, design decisions).
 
 Still open:
 - Pi hostnames/IPs on the demo network.
