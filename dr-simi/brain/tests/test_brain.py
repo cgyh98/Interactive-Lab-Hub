@@ -193,7 +193,8 @@ def test_end_to_end_demo_dose(broker, tmp_path):
         assert wait_for(lambda: state() == "AWAIT_CONFIRM", 20), explain()      # demo dose at +5 s, fake eyes verifies
         c.publish("e2e/brain/sim/button", json.dumps({"button": "green"}), qos=1)
         assert wait_for(lambda: any(json.loads(p)["event"] == "dose_taken" for p in seen("brain/log")), 15), explain()
-        assert len(seen("hands/progress")) == 3                                 # 1 Vitamin D + 2 Iron in the demo
+        first = Schedule.load(BRAIN / "schedule.json").demo_doses(0)[0]          # the dose brain.py --demo starts with
+        assert len(seen("hands/progress")) == first.pills()                     # one progress message per pill
         assert wait_for(lambda: state() == "IDLE", 15), explain()
         assert "online" in seen("brain/status")
     finally:
