@@ -170,7 +170,7 @@ Two options (make it a setting, `DRSIMI_MQTT_HOST`):
 | `drsimi/brain/log` | brain→all | `{"event":"dose_taken"\|"dose_missed"\|"dose_snoozed"\|"verify_failed", ...}` |
 
 Rules: every request carries a `request_id`, every service publishes `status` with a last will, and the brain
-times out requests (eyes: `timeout_s + 5`, hands: `2.5 s × pills + 5`).
+times out requests (eyes: `timeout_s + 5`, hands: `8 s × pills + 5`; the real gate motion takes ~6.9 s per pill).
 
 ## 5. Work plan (do in order, keep each step runnable)
 

@@ -14,7 +14,7 @@ REMIND_EVERY_S = 60        # repeat the spoken reminder while a dose is waiting
 SNOOZE_S = 5 * 60          # red button = remind me later
 MISSED_AFTER_S = 30 * 60   # no dose taken this long after it was due -> missed
 DONE_SHOW_S = 8            # how long the "done" / "missed" screen stays up
-SECONDS_PER_PILL = 2.5     # hands timeout = pills * this + HANDS_MARGIN_S
+SECONDS_PER_PILL = 8       # hands timeout = pills * this + HANDS_MARGIN_S (Jacey's gate motion: ~6.9 s/pill)
 HANDS_MARGIN_S = 5
 
 # ---------------- screen ----------------

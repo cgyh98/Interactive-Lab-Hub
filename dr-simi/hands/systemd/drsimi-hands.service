@@ -1,0 +1,25 @@
+# Starts the hands service at boot on the hands Pi and restarts it if it crashes.
+# Paths assume the repo is cloned at /home/pi/drsimi (edit User / paths if not).
+# Install:
+#   sudo cp systemd/drsimi-hands.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now drsimi-hands
+# Logs:  journalctl -u drsimi-hands -f
+# Stop it before running code/calibrate.py or hands.py --once by hand (they drive the same servos):
+#   sudo systemctl stop drsimi-hands
+[Unit]
+Description=Dr. Simi hands (pill gates)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/drsimi/dr-simi/hands
+EnvironmentFile=-/home/pi/drsimi/dr-simi/.env
+ExecStart=/home/pi/drsimi/dr-simi/hands/.venv/bin/python hands.py
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
