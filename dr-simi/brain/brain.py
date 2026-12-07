@@ -52,7 +52,8 @@ def make_devices(sim: set, log):
     d["gesture"] = SimGesture(log) if "gesture" in sim else \
         Apds9960(log, config.WAVE_PROXIMITY, config.WAVE_COOLDOWN_S)
     d["speaker"] = SimSpeaker(log) if "speaker" in sim else \
-        Speaker(log, config.TTS_ENGINE, config.PIPER_VOICE, config.AUDIO_DEVICE)
+        Speaker(log, config.TTS_ENGINE, config.PIPER_VOICE, config.AUDIO_DEVICE,
+                config.SPEECH_SPEED)
     d["backlight"] = SimBacklight(log) if "backlight" in sim else SysfsBacklight(log)
     return d
 

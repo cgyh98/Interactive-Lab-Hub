@@ -49,8 +49,9 @@ class SimSpeaker:
 
 
 class Speaker:
-    def __init__(self, log, engine: str = "piper", voice: Path = None, device: str = None):
-        self.log, self.device = log, device
+    def __init__(self, log, engine: str = "piper", voice: Path = None, device: str = None,
+                 speed: float = 1.0):
+        self.log, self.device, self.speed = log, device, max(0.5, min(2.0, speed))
         self.tmp = Path(tempfile.mkdtemp(prefix="drsimi_audio_"))
         self.chime_wav = self.tmp / "chime.wav"
         make_chime(self.chime_wav)
@@ -120,14 +121,22 @@ class Speaker:
         if self.engine == "piper":
             with wave.open(str(out), "wb") as w:
                 if hasattr(self._voice, "synthesize_wav"):      # piper-tts >= 1.3
-                    self._voice.synthesize_wav(text, w)
+                    self._voice.synthesize_wav(text, w, syn_config=self._piper_config())
                 else:                                          # older piper-tts
                     self._voice.synthesize(text, w)
             return out
         if self.engine == "espeak-ng":
-            subprocess.run(["espeak-ng", "-s", "150", "-w", str(out), text], check=True, capture_output=True)
+            subprocess.run(["espeak-ng", "-s", str(round(150 * self.speed)), "-w", str(out), text], check=True, capture_output=True)
             return out
         return None
+
+    def _piper_config(self):
+        """speed > 1 = faster (piper's length_scale is the inverse: < 1 = shorter words)"""
+        try:
+            from piper_tts import SynthesisConfig
+        except ImportError:
+            from piper import SynthesisConfig
+        return SynthesisConfig(length_scale=1.0 / self.speed)
 
     def _play(self, wav):
         if self.player:

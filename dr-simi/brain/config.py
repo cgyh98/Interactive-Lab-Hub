@@ -33,6 +33,7 @@ WAVE_COOLDOWN_S = 1.5
 
 # ---------------- speaker (USB) / voice ----------------
 TTS_ENGINE = "piper"       # piper -> espeak-ng -> just print, whichever works first
+SPEECH_SPEED = 1.2         # 1.0 = the voice's normal pace; 1.2 = 20 % faster (0.5 - 2.0)
 PIPER_VOICE = BASE / "voices" / "en_US-amy-medium.onnx"
 PIPER_VOICE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx"
 AUDIO_DEVICE = None        # aplay -D device, e.g. "plughw:CARD=Device,DEV=0" (None = system default)
