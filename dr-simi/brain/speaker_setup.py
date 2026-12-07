@@ -30,6 +30,6 @@ if __name__ == "__main__":
     download_voice()
     s = Speaker(print, config.TTS_ENGINE, config.PIPER_VOICE, config.AUDIO_DEVICE, config.SPEECH_SPEED)
     s.chime()
-    s.say(sys.argv[1] if len(sys.argv) > 1 else "Hi Gabi, time for your Vitamin D. Please look at the camera.")
+    s.say(sys.argv[1] if len(sys.argv) > 1 else "Hi Gabriela, time for your Vitamin D. Please look at the camera.")
     time.sleep(0.5)
     s.close()
