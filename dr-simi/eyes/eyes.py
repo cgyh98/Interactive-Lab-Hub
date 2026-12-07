@@ -171,6 +171,8 @@ def main():
     ap.add_argument("--source", default=None, help="camera index or a video file (for testing)")
     a = ap.parse_args()
 
+    import cv2
+    cv2.setNumThreads(config.CV_THREADS)
     from camera import Camera
     from face_engine import FaceEngine
     src = config.CAMERA_INDEX if a.source is None else (int(a.source) if a.source.isdigit() else a.source)

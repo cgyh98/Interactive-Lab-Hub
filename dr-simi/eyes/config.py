@@ -10,6 +10,8 @@ BASE = Path(__file__).resolve().parent
 CAMERA_INDEX = 0          # /dev/video0 (USB webcam). Try 1 if it doesn't open.
 FRAME_WIDTH = 640
 FRAME_HEIGHT = 480
+CAMERA_FPS = 15           # ask the webcam for this many frames/s (verify needs only a few; fewer = cooler Pi)
+CV_THREADS = 2            # CPU cores OpenCV may use (the Pi 5 has 4; the brain, screen and voice need the rest)
 ROTATE = 0                # degrees clockwise to turn the picture upright: 0, 90, 180 or 270
                           # (camera mounted sideways / upside down). DRSIMI_EYES_ROTATE in dr-simi/.env overrides it.
 
