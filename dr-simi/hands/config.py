@@ -13,7 +13,7 @@ BASE = Path(__file__).resolve().parent
 # Re-calibrate with code/calibrate.py on the hands Pi; don't change these without testing on the hardware.
 SERVOS = {
     0: (0, 90),
-    1: (1, 58),     # this servo buzzed at 0 deg, so its LOAD is 1 and its DROP 58
+    1: (1, 90),     # LOAD 1: this servo buzzed at 0 deg. DROP 90 (Jacey had 58; changed 2026-12-07 by Gabriela)
     2: (0, 90),
 }
 PULSE_MIN_US, PULSE_MAX_US = 500, 2400   # SG90 / Miuzei MS18

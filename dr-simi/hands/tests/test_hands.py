@@ -111,7 +111,7 @@ def test_servo_motion_matches_jaceys_calibration():
         assert moves[0] == load and drop in moves and moves[-1] == load and servo.angles[-1] is None   # released
         assert min(moves) >= load                    # never pushes past the LOAD end stop
         assert abs(sum(waited) - seconds_per_pill()) < 1e-6
-    assert config.SERVOS[1] == (1, 58)               # Jacey's gate 1 calibration
+    assert config.SERVOS[1] == (1, 90)               # gate 1: Jacey's LOAD 1, DROP set to 90 by Gabriela
 
 
 def test_parse_once():

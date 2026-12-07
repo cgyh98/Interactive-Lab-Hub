@@ -267,7 +267,7 @@ sideways → `DRSIMI_EYES_ROTATE=270` in its `.env`). `scripts/brain_boot.sh ins
 The old eyes Pi (`frambuesa2`) is retired — its `drsimi-eyes` must stay disabled (same MQTT client id), so it could become the hands Pi.
 Faces are enrolled on the brain Pi's camera: gabi, jacey, edmond (verified 0.80 / 0.74 / 0.94).
 **Decided (2026-12-07):** **hands runs on Jacey's Pi** (`jacey-pi`, PCA9685 at 0x40) as systemd `drsimi-hands` from
-`~/drsimi/dr-simi/hands`, angles + motion from her `code/dr_simi_config.py` / `demo_dr_simi.py` (gate 1 = LOAD 1 / DROP 58).
+`~/drsimi/dr-simi/hands`, angles + motion from her `code/dr_simi_config.py` / `demo_dr_simi.py` (gate 1 = LOAD 1 / DROP 90; Jacey had 58).
 The brain Pi's `drsimi-sim-hands` is disabled. Full demo verified end to end on the real hardware (verify → green → 3 pills → taken).
 
 Still open:

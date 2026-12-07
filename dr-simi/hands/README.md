@@ -3,7 +3,7 @@
 Runs on the Pi with the **PCA9685 servo board** (I2C 0x40). Drops pills when the brain asks, over MQTT.
 Three swinging-disc gates, one servo each on channels **0, 1, 2** (gate 0 = left tube).
 
-- **Angles:** `config.py` → `SERVOS`, calibrated by Jacey on the real gates (gate 1 is LOAD 1° / DROP 58°).
+- **Angles:** `config.py` → `SERVOS`, calibrated by Jacey on the real gates (gate 1 is LOAD 1° / DROP 90°; Jacey had DROP 58°).
   Re-calibrate with `code/calibrate.py` (stop the service first).
 - **Motion:** Jacey's from `demo_dr_simi.py`: settle wiggle at LOAD, rock before DROP, shake at DROP, back to LOAD,
   release. About **7 s per pill**, one gate at a time.
