@@ -1,0 +1,20 @@
+# Eyes (face recognition) on the BRAIN Pi, when one Pi does both (repo at /home/pi/drsimi).
+# Installed by scripts/brain_boot.sh when dr-simi/eyes/.venv exists. A separate eyes Pi uses eyes/systemd/ instead.
+[Unit]
+Description=Dr. Simi eyes (face recognition, on the brain Pi)
+After=network-online.target mosquitto.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/drsimi/dr-simi/eyes
+EnvironmentFile=-/home/pi/drsimi/dr-simi/.env
+ExecStart=/home/pi/drsimi/dr-simi/eyes/.venv/bin/python eyes.py
+# the webcam can show up a few seconds after boot: keep retrying instead of giving up
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

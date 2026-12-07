@@ -7,11 +7,13 @@
 #
 # What it adds (nothing else on the Pi is changed):
 #   /etc/systemd/system/drsimi-brain.service, drsimi-ui.service, drsimi-sim-hands.service
+#   /etc/systemd/system/drsimi-eyes.service      (only if eyes/.venv exists: face recognition on this Pi too)
 #   ~/.config/autostart/drsimi-kiosk.desktop     (opens ui/kiosk.sh when the desktop starts)
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DRSIMI="$(dirname "$HERE")"
 UNITS="drsimi-brain drsimi-ui drsimi-sim-hands"
+[ -d "$DRSIMI/eyes/.venv" ] && UNITS="$UNITS drsimi-eyes"     # one Pi does brain + eyes
 AUTOSTART="$HOME/.config/autostart/drsimi-kiosk.desktop"
 
 case "$1" in
@@ -20,6 +22,7 @@ case "$1" in
     pkill -f "brain/brain.py" || true
     pkill -f "ui/app.py" || true
     pkill -f "tools/sim_devices.py" || true
+    pkill -f "eyes/eyes.py" || true
     for u in $UNITS; do sudo cp "$HERE/systemd/$u.service" /etc/systemd/system/; done
     sudo systemctl daemon-reload
     sudo systemctl enable --now $UNITS
@@ -38,8 +41,8 @@ DESKTOP
   uninstall)
     bash "$DRSIMI/ui/kiosk.sh" stop || true
     rm -f "$AUTOSTART"
-    sudo systemctl disable --now $UNITS 2>/dev/null || true
-    for u in $UNITS; do sudo rm -f "/etc/systemd/system/$u.service"; done
+    sudo systemctl disable --now $UNITS drsimi-eyes 2>/dev/null || true
+    for u in $UNITS drsimi-eyes; do sudo rm -f "/etc/systemd/system/$u.service"; done
     sudo systemctl daemon-reload
     echo "Removed. (Mosquitto stays installed: sudo systemctl disable --now mosquitto to stop it too.)"
     ;;
