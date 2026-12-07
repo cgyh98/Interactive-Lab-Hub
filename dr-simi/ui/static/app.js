@@ -56,7 +56,7 @@ function idle(s) {
   const snoozed = (s?.snoozed || []).map((z) =>
     `<div class="banner"><span class="bell"></span>${esc(z.name || cap(z.user))}'s dose snoozed — reminder at ${hm(new Date(z.until * 1000))}</div>`).join("");
   return [`<div class="idle"><div class="clock">${hm(now)}</div><div class="date">${esc(date)}</div>${next}${snoozed}</div>`,
-          [btn("Start demo", () => go("demo"), "primary"), btn("Today's schedule", () => go("today")),
+          [btn("Start demo", () => go("demo"), "primary"), btn("Today", () => go("today")),
            btn("Settings", () => go("settings"), "quiet")]];
 }
 
