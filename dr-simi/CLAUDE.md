@@ -265,7 +265,7 @@ with `--sim` until the brain Pi is set up.
 **Decided (2026-12-07):** **eyes runs on the brain Pi** (one Pi does brain + eyes; the webcam is plugged into it, mounted
 sideways → `DRSIMI_EYES_ROTATE=270` in its `.env`). `scripts/brain_boot.sh install` adds `drsimi-eyes` when `eyes/.venv` exists.
 The old eyes Pi (`frambuesa2`) is retired — its `drsimi-eyes` must stay disabled (same MQTT client id), so it could become the hands Pi.
-Faces are enrolled on the brain Pi's camera (edmond so far; gabi + jacey to re-enroll).
+Faces are enrolled on the brain Pi's camera: gabi, jacey, edmond (verified 0.80 / 0.74 / 0.94).
 
 Still open:
 - Pi hostnames/IPs on the demo network.
