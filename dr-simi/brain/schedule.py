@@ -116,6 +116,15 @@ class Schedule:
             out.append(Dose(f"{day.isoformat()}-{t.replace(':', '')}-{user}", user, due, tuple(meds)))
         return sorted(out, key=lambda d: (d.due, d.user))
 
+    def dose_now(self, user: str, now: float, dose_id: str) -> Optional[Dose]:
+        """A dose for `user` due right now (the screen's "Start demo"): their meds from the demo list,
+        or all their meds if they have no demo entry. None if the user is unknown or has no meds."""
+        user = (user or "").strip().lower()
+        if user not in self.users:
+            return None
+        meds = next((m for _, u, m in self.demo if u == user), None) or tuple(m for m in self.meds if m.user == user)
+        return Dose(dose_id, user, now, tuple(meds)) if meds else None
+
     def demo_doses(self, start: float) -> list:
         return [Dose(f"demo{i + 1}-{user}", user, start + after, meds)
                 for i, (after, user, meds) in enumerate(self.demo)]

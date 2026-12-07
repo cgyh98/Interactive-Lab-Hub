@@ -17,6 +17,7 @@ MQTT (prefix from DRSIMI_TOPIC_PREFIX, default drsimi)
   brain -> all     brain/today      today's doses with status (retained)
   brain -> all     brain/settings   {"demo": bool, "snooze_min": int} (retained)
   screen -> brain  brain/command    {"cmd": "snooze" | "retry" | "wake"}  /  {"cmd": "settings", "demo"?, "snooze_min"?}
+                                    /  {"cmd": "demo_dose", "user": "gabi"}   (a dose for that person, right now)
   in:  eyes/result, presence, eyes/status, hands/progress, hands/result, hands/status
 """
 import argparse
@@ -72,6 +73,7 @@ class Brain:
         self.machine.t.snooze_s = self.settings["snooze_min"] * 60
         self.clock = DoseClock(schedule, now, demo=self.settings["demo"], catch_up_s=config.MISSED_AFTER_S)
         self.history = {}                      # dose_id -> taken | missed | snoozed | failed
+        self._tries = 0                        # doses started from the screen's "Start demo"
         self._last_today_key, self._settings_pub = None, False
         self.events = queue.Queue()            # filled by MQTT callbacks, drained by the main loop
         self.services = {"eyes": "unknown", "hands": "unknown"}
@@ -132,6 +134,14 @@ class Brain:
             self.dev["backlight"].on()
         elif cmd == "settings":
             self._change_settings(p, now)
+        elif cmd == "demo_dose":
+            self._tries += 1
+            dose = self.schedule.dose_now(p.get("user"), now, f"try{self._tries}-{p.get('user')}")
+            if dose is None:
+                self.log.warning(f"demo_dose: no meds for user {p.get('user')!r}")
+                return []
+            self.log.info(f"screen started a demo dose for {dose.user}")
+            return [sm.DoseDue(dose)]           # waits its turn if another dose is in progress
         else:
             self.log.warning(f"unknown command {p}")
         return []
@@ -244,7 +254,14 @@ class Brain:
         key = json.dumps(doses, sort_keys=True)
         if key != self._last_today_key:
             self._last_today_key = key
-            self.svc.publish("brain/today", {"demo": self.settings["demo"], "doses": doses}, retain=True)
+            people = []                                # who the screen's "Start demo" can pick
+            for u in self.schedule.users:
+                if (dose := self.schedule.dose_now(u, now, "-")):
+                    people.append({"user": u, "name": self.schedule.display_name(u),
+                                   "meds": [{"name": med.name, "pills": med.pills, "color": med.color}
+                                            for med in dose.meds]})
+            self.svc.publish("brain/today", {"demo": self.settings["demo"], "doses": doses, "people": people},
+                             retain=True)
 
     # ---------- run ----------
     def run(self, period=0.1):

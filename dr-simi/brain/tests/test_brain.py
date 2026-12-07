@@ -120,6 +120,24 @@ def test_touch_commands_today_and_settings(tmp_path):
     assert b2.settings["snooze_min"] == 30
 
 
+def test_start_demo_from_the_screen():
+    b, svc, cli = make_brain(Schedule(SCHEDULE.users, SCHEDULE.meds, demo=[]))     # nothing scheduled soon
+    b.step(1.0)
+    people = sent(cli, "brain/today")[-1]["people"]
+    assert people == [{"user": "gabi", "name": "Gabi", "meds": [{"name": "Vitamin D", "pills": 1, "color": "#cccccc"},
+                                                                 {"name": "Iron", "pills": 2, "color": "#cccccc"}]}]
+    deliver(svc, "brain/command", {"cmd": "demo_dose", "user": "nobody"})          # unknown: ignored
+    b.step(2.0)
+    assert b.machine.state == sm.IDLE
+    deliver(svc, "brain/command", {"cmd": "demo_dose", "user": "gabi"})
+    b.step(3.0)
+    assert b.machine.state == sm.DOSE_DUE and b.machine.dose.user == "gabi"          # reminder on, waiting for her face
+    assert b.machine.dose.items() == [{"gate": 0, "count": 1}, {"gate": 1, "count": 2}]
+    deliver(svc, "brain/command", {"cmd": "demo_dose", "user": "gabi"})          # a second tap waits its turn
+    b.step(4.0)
+    assert len(b.machine.queue) == 1
+
+
 def test_touch_retry_after_failed_verify():
     b, svc, cli = make_brain()
     deliver(svc, "presence", {"present": True, "faces": 1})

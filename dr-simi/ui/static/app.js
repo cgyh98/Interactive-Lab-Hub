@@ -5,7 +5,7 @@
 const S = { state: null, today: null, settings: null, brain: "unknown", view: "main", connected: false, lastTouch: 0 };
 const params = new URLSearchParams(location.search);
 const kiosk = params.has("kiosk");
-if (["today", "settings"].includes(params.get("view"))) S.view = params.get("view");   // handy for testing
+if (["today", "settings", "demo"].includes(params.get("view"))) S.view = params.get("view");   // handy for testing
 if (kiosk) document.body.classList.add("kiosk");
 
 const socket = io({ transports: ["websocket", "polling"] });
@@ -56,7 +56,8 @@ function idle(s) {
   const snoozed = (s?.snoozed || []).map((z) =>
     `<div class="banner"><span class="bell"></span>${esc(z.name || cap(z.user))}'s dose snoozed — reminder at ${hm(new Date(z.until * 1000))}</div>`).join("");
   return [`<div class="idle"><div class="clock">${hm(now)}</div><div class="date">${esc(date)}</div>${next}${snoozed}</div>`,
-          [btn("Today's schedule", () => go("today")), btn("Settings", () => go("settings"), "quiet")]];
+          [btn("Start demo", () => go("demo"), "primary"), btn("Today's schedule", () => go("today")),
+           btn("Settings", () => go("settings"), "quiet")]];
 }
 
 function doseDue(s) {
@@ -137,6 +138,16 @@ function settingsView() {
     [btn("← Back", () => go("main"), "small")]];
 }
 
+// pick who the demo dose is for; it starts right away (the brain queues it if a dose is in progress)
+function demoView() {
+  const people = S.today?.people || [];
+  const rows = people.map((p) =>
+    `<button class="person" data-user="${esc(p.user)}"><span class="pname">${esc(p.name)}</span>
+       <span class="chips">${(p.meds || []).map((m) => `<span class="chip">${pill(m.color)}${esc(m.name)} × ${m.pills}</span>`).join("")}</span></button>`).join("");
+  return [`<h2>Start a demo dose for…</h2><div class="people">${rows || `<div class="empty">No people in the schedule.</div>`}</div>`,
+          [btn("← Back", () => go("main"), "small")]];
+}
+
 const cap = (u) => (u ? u[0].toUpperCase() + u.slice(1) : "");
 
 // ---------- render ----------
@@ -154,6 +165,7 @@ function render() {
   let html, buttons;
   if (S.view === "today") [html, buttons] = todayView();
   else if (S.view === "settings") [html, buttons] = settingsView();
+  else if (S.view === "demo") [html, buttons] = demoView();
   else {
     const view = { DOSE_DUE: doseDue, VERIFYING: verifying, AWAIT_CONFIRM: awaitConfirm, VERIFY_FAILED: verifyFailed,
                    DISPENSING: dispensing, DONE: done, MISSED: missed }[s?.state] || idle;
@@ -164,6 +176,10 @@ function render() {
     last.html = html;
     document.getElementById("screen").innerHTML = html;
     for (const el of document.querySelectorAll("[data-act]")) el.addEventListener("click", () => settingAction(el.dataset.act));
+    for (const el of document.querySelectorAll("[data-user]")) el.addEventListener("click", () => {
+      send("demo_dose", { user: el.dataset.user });
+      go("main");
+    });
   }
   const key = S.view + "|" + (s?.state || "") + "|" + buttons.map((b) => b.label + b.cls).join("|");
   if (key !== last.buttons) {

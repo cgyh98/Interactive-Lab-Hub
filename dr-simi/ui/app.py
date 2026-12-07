@@ -22,7 +22,7 @@ from shared.log import get_logger  # noqa: E402
 from shared.mqtt import MqttService  # noqa: E402
 from shared.settings import mqtt_settings  # noqa: E402
 
-COMMANDS = {"snooze", "retry", "wake", "settings"}
+COMMANDS = {"snooze", "retry", "wake", "settings", "demo_dose"}
 
 
 def create_app(svc: MqttService):

@@ -63,6 +63,8 @@ def test_taps_become_brain_commands_and_junk_is_ignored():
     client = socketio.test_client(app)
     client.emit("command", {"cmd": "snooze"})
     client.emit("command", {"cmd": "settings", "snooze_min": 10})
+    client.emit("command", {"cmd": "demo_dose", "user": "gabi"})
     client.emit("command", {"cmd": "dispense"})                 # not allowed from the screen
     client.emit("command", "nonsense")
-    assert [p for t, p in cli.sent if t == "drsimi/brain/command"] == [{"cmd": "snooze"}, {"cmd": "settings", "snooze_min": 10}]
+    assert [p for t, p in cli.sent if t == "drsimi/brain/command"] == [{"cmd": "snooze"}, {"cmd": "settings", "snooze_min": 10},
+                                                                         {"cmd": "demo_dose", "user": "gabi"}]
