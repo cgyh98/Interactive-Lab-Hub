@@ -106,6 +106,14 @@ def test_messages_are_decoded_and_routed():
                    ("eyes", {"verified": True}, "IDD/drsimi/eyes/result")]
 
 
+def test_raw_text_handlers():
+    svc, cli = make()
+    got = []
+    svc.on("eyes/status", lambda p, t: got.append(p), raw=True)
+    svc._on_message(cli, None, msg("drsimi/eyes/status", b"offline"))
+    assert got == ["offline"]
+
+
 def test_handler_crash_doesnt_kill_the_service():
     svc, cli = make()
     svc.on("hands/dispense", lambda p, t: 1 / 0)

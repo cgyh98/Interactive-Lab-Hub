@@ -254,8 +254,11 @@ Leave clear `TODO(team)` spots for photos/video and anything only the team knows
 - **Ask before:** changing gate angles/pulse widths, changing the MQTT contract, adding big dependencies, or anything that needs new hardware.
 
 ## 8. Open questions (ask Gabriela when they come up)
-- Broker: local Mosquitto on the brain Pi, or the class broker?
-- Speaker: USB or I2S (MAX98357A)? Voice: `espeak-ng` (robotic, zero setup) or `piper` (natural, needs a model download)?
+**Decided (2026-12-06):** broker = local Mosquitto on the **brain Pi** · speaker = **USB** · voice = **piper** ·
+eyes Pi is up (`frambuesa2`, systemd `drsimi-eyes`, gabi + jacey enrolled) · the brain is built and tested on a laptop
+with `--sim` until the brain Pi is set up.
+
+Still open:
 - Pi hostnames/IPs on the demo network.
 - Real demo schedule: which users, which "meds" per gate, colors.
 - Snooze length / missed-dose window.

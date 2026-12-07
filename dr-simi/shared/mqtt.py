@@ -71,11 +71,12 @@ class MqttService:
     def topic(self, sub: str) -> str:
         return self.settings.topic(sub)
 
-    def on(self, sub: str, handler: Handler) -> None:
+    def on(self, sub: str, handler: Handler, raw: bool = False) -> None:
         """Call handler(payload_dict, full_topic) for each JSON message on <prefix>/<sub>.
-        MQTT wildcards (+, #) work. Messages that aren't a JSON object are logged and skipped."""
+        MQTT wildcards (+, #) work. Messages that aren't a JSON object are logged and skipped.
+        raw=True: handler gets the payload as text instead (for "online" / "offline" status topics)."""
         full = self.topic(sub)
-        self.handlers[full] = handler
+        self.handlers[full] = (handler, raw)
         if self.connected:
             self.client.subscribe(full, qos=1)
 
@@ -101,10 +102,11 @@ class MqttService:
             self.log.warning(f"lost the broker ({reason_code}), reconnecting...")
 
     def _on_message(self, client, userdata, msg):
-        handler = next((h for sub, h in self.handlers.items() if mqtt.topic_matches_sub(sub, msg.topic)), None)
-        if handler is None:
+        match = next((h for sub, h in self.handlers.items() if mqtt.topic_matches_sub(sub, msg.topic)), None)
+        if match is None:
             return
-        payload = decode(msg.payload)
+        handler, raw = match
+        payload = msg.payload.decode(errors="replace") if raw else decode(msg.payload)
         if payload is None:
             self.log.warning(f"ignoring a message on {msg.topic} that isn't a JSON object: {msg.payload[:80]!r}")
             return
