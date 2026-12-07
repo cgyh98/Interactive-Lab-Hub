@@ -190,9 +190,10 @@ class DoseMachine:
             "dose": d.to_dict() if d else None,
             "reason": self.reason,
             "seen_user": self.seen_user,
+            "seen_name": self.name_of(self.seen_user) if self.seen_user else None,
             "progress": {str(k): v for k, v in self.progress.items()},
             "seconds_left": round(self.deadline - now, 1) if self.deadline and self.state in (AWAIT_CONFIRM,) else None,
-            "snoozed": [{"dose_id": s.dose_id, "user": s.user, "until": u} for s, u in self.snoozed],
+            "snoozed": [{"dose_id": s.dose_id, "user": s.user, "name": self.name_of(s.user), "until": u} for s, u in self.snoozed],
             "queued": [q.dose_id for q in self.queue],
         }
 

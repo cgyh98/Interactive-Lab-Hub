@@ -214,7 +214,7 @@ class Brain:
     def _publish_state(self, now):
         snap = self.machine.snapshot(now)
         nxt = self.clock.upcoming(now)
-        snap.update({"next_dose": nxt[0].to_dict() if nxt else None, "present": self.machine.present,
+        snap.update({"next_dose": {**nxt[0].to_dict(), "name": self.schedule.display_name(nxt[0].user)} if nxt else None, "present": self.machine.present,
                      "services": dict(self.services), "screen_on": self.dev["backlight"].is_on})
         key = json.dumps({k: v for k, v in snap.items() if k != "seconds_left"}, sort_keys=True)
         if key != self._last_state_key or (snap["seconds_left"] is not None and now - self._last_state_pub >= 1):

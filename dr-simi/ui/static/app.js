@@ -51,10 +51,10 @@ function idle(s) {
   const date = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   const n = s?.next_dose;
   const next = n
-    ? `<div class="next"><div class="next-head">Next · <b>${hm(new Date(n.due * 1000))}</b> · ${until(n.due)} · ${esc(cap(n.user))}</div>${medChips(n)}</div>`
+    ? `<div class="next"><div class="next-head">Next · <b>${hm(new Date(n.due * 1000))}</b> · ${until(n.due)} · ${esc(n.name || cap(n.user))}</div>${medChips(n)}</div>`
     : `<div class="next"><div class="next-head">No more doses today</div></div>`;
   const snoozed = (s?.snoozed || []).map((z) =>
-    `<div class="banner"><span class="bell"></span>${esc(cap(z.user))}'s dose snoozed — reminder at ${hm(new Date(z.until * 1000))}</div>`).join("");
+    `<div class="banner"><span class="bell"></span>${esc(z.name || cap(z.user))}'s dose snoozed — reminder at ${hm(new Date(z.until * 1000))}</div>`).join("");
   return [`<div class="idle"><div class="clock">${hm(now)}</div><div class="date">${esc(date)}</div>${next}${snoozed}</div>`,
           [btn("Today's schedule", () => go("today")), btn("Settings", () => go("settings"), "quiet")]];
 }
@@ -82,7 +82,7 @@ function awaitConfirm(s) {
 function verifyFailed(s) {
   const r = s.reason;
   const [title, sub] =
-    r === "wrong_user" ? [`This dose is for ${s.name}`, s.seen_user ? `I see ${cap(s.seen_user)}.` : ""] :
+    r === "wrong_user" ? [`This dose is for ${s.name}`, s.seen_user ? `I see ${s.seen_name || cap(s.seen_user)}.` : ""] :
     r === "no_face" ? ["I couldn't see you", "Stand in front of the box and look at the camera."] :
     r === "unknown_face" ? ["I don't recognize you", `Only ${s.name} can take this dose.`] :
     ["The camera isn't ready", "Try again in a moment."];

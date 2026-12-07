@@ -1,7 +1,7 @@
 {
   "_comment": "TODO(team): real demo users, meds and Tic Tac colors per gate. gate 0 = left tube. Times are 24 h HH:MM.",
   "users": {
-    "gabi": {"name": "Gabi"},
+    "gabi": {"name": "Gabriela"},
     "jacey": {"name": "Jacey"}
   },
   "meds": [
