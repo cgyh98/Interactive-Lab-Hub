@@ -77,7 +77,9 @@ h2 { font-size: 30px; font-weight: 700; }
         display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 0 var(--line); }
 .next-head { font-size: 22px; color: var(--muted); }
 .next-head b { color: var(--ink); }
-.banner { margin-top: 14px; font-size: 21px; font-weight: 600; color: var(--amber); }
+.banner { margin-top: 14px; font-size: 21px; font-weight: 600; color: var(--amber); display: flex; align-items: center; gap: 10px; }
+/* drawn, not an emoji: the Pi has no emoji font */
+.bell { width: 14px; height: 14px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 4px var(--amber-soft); flex: none; }
 
 /* ---------- dose screens ---------- */
 .panel { flex: 1; border-radius: var(--radius); padding: 22px 26px; display: flex; flex-direction: column; background: var(--card); }

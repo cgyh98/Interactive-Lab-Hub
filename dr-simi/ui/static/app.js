@@ -54,7 +54,7 @@ function idle(s) {
     ? `<div class="next"><div class="next-head">Next · <b>${hm(new Date(n.due * 1000))}</b> · ${until(n.due)} · ${esc(cap(n.user))}</div>${medChips(n)}</div>`
     : `<div class="next"><div class="next-head">No more doses today</div></div>`;
   const snoozed = (s?.snoozed || []).map((z) =>
-    `<div class="banner">⏰ ${esc(cap(z.user))}'s dose — reminder at ${hm(new Date(z.until * 1000))}</div>`).join("");
+    `<div class="banner"><span class="bell"></span>${esc(cap(z.user))}'s dose snoozed — reminder at ${hm(new Date(z.until * 1000))}</div>`).join("");
   return [`<div class="idle"><div class="clock">${hm(now)}</div><div class="date">${esc(date)}</div>${next}${snoozed}</div>`,
           [btn("Today's schedule", () => go("today")), btn("Settings", () => go("settings"), "quiet")]];
 }
