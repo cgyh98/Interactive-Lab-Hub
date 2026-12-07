@@ -47,17 +47,18 @@ def decode(raw: bytes) -> Optional[dict]:
 
 
 class MqttService:
-    def __init__(self, name: str, settings: MqttSettings, client=None, logger=None):
+    def __init__(self, name: str, settings: MqttSettings, client=None, logger=None, client_id: str = None):
         self.name, self.settings = name, settings
         self.log = logger or get_logger(name)
         self.status_topic = settings.topic(name, "status")
+        self.client_id = client_id or f"drsimi-{name}"      # must be unique on the broker
         self.handlers: dict = {}          # full topic -> handler
         self.connected = False
         self._stopping = False
         self.client = client or self._make_client()
 
     def _make_client(self):
-        c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"drsimi-{self.name}")
+        c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=self.client_id)
         if self.settings.username:
             c.username_pw_set(self.settings.username, self.settings.password)
         c.will_set(self.status_topic, "offline", qos=1, retain=True)

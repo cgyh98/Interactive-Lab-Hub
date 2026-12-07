@@ -1,0 +1,22 @@
+# Dr. Simi brain (schedule, dose flow, buttons, voice, screen backlight). Installed by scripts/brain_boot.sh.
+# Extra arguments (e.g. --sim buttons,gesture) come from DRSIMI_BRAIN_ARGS in dr-simi/.env.
+# Logs: journalctl -u drsimi-brain -f
+[Unit]
+Description=Dr. Simi brain
+After=network-online.target mosquitto.service
+Wants=network-online.target mosquitto.service
+StartLimitIntervalSec=0
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/drsimi/dr-simi/brain
+EnvironmentFile=-/home/pi/drsimi/dr-simi/.env
+Environment=PYTHONUNBUFFERED=1
+# reach the desktop session's audio (PipeWire) for the speaker
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+ExecStart=/home/pi/drsimi/dr-simi/brain/.venv/bin/python brain.py $DRSIMI_BRAIN_ARGS
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

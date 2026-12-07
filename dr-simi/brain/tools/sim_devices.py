@@ -23,7 +23,7 @@ from shared.settings import mqtt_settings  # noqa: E402
 
 
 def fake_eyes(settings, mode, present, delay_s):
-    svc = MqttService("eyes", settings, logger=get_logger("sim-eyes"))
+    svc = MqttService("eyes", settings, logger=get_logger("sim-eyes"), client_id="drsimi-eyes-sim")
     svc.client.on_connect = _chain(svc.client.on_connect,
                                    lambda: svc.publish("presence", {"present": present, "faces": int(present)}, retain=True))
 
@@ -46,7 +46,7 @@ def fake_eyes(settings, mode, present, delay_s):
 
 
 def fake_hands(settings, mode, pill_s):
-    svc = MqttService("hands", settings, logger=get_logger("sim-hands"))
+    svc = MqttService("hands", settings, logger=get_logger("sim-hands"), client_id="drsimi-hands-sim")
 
     def on_dispense(req, topic):
         if mode == "silent":
