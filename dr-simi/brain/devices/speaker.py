@@ -59,6 +59,7 @@ class Speaker:
         self.engine, self._voice = self._pick_engine(engine, voice)
         log(f"speaker: voice={self.engine}, player={self.player[0] if self.player else 'none'}")
         self._q = queue.Queue()
+        self._pending, self._lock = set(), threading.Lock()
         self._t = threading.Thread(target=self._run, daemon=True)
         self._t.start()
 
@@ -89,6 +90,10 @@ class Speaker:
 
     # ---------- public ----------
     def say(self, text: str):
+        with self._lock:
+            if text in self._pending:                       # same sentence already waiting: don't stack it
+                return
+            self._pending.add(text)
         self.log(f'SAY  "{text}"')
         self._q.put(("say", text))
 
@@ -115,6 +120,10 @@ class Speaker:
                         self._play(wav)
             except Exception as e:
                 self.log(f"speaker error: {e}")
+            finally:
+                if kind == "say":
+                    with self._lock:
+                        self._pending.discard(text)     # finished: the same sentence may be said again later
 
     def _synth(self, text):
         out = self.tmp / "say.wav"

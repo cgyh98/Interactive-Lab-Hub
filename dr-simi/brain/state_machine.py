@@ -287,11 +287,14 @@ class DoseMachine:
         name = self.name_of(d.user)
         if reason == "wrong_user":
             text = f"Sorry, this dose is for {name}."
-        elif reason in ("eyes_not_responding", "busy", "no_users", "not_enrolled"):
+        elif reason in ("no_users", "not_enrolled"):
+            text = f"I don't know {name}'s face yet. Please ask for help to add it."
+        elif reason in ("eyes_not_responding", "busy"):
             text = "The camera isn't ready. Press the green button to try again."
         else:                                                # no_face, unknown_face
             text = f"I couldn't see {name}. Look at the camera and press the green button to try again."
-        out += [Leds("off", "on"), Say(text),
+        # red = "not verified"; green pulses because pressing it tries again
+        out += [Leds("pulse", "on"), Say(text),
                 Log("verify_failed", {"dose_id": d.dose_id, "user": d.user, "reason": reason, "seen": seen})]
 
     def _dispensed(self, r, out, now):

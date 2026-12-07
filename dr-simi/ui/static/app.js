@@ -85,6 +85,7 @@ function verifyFailed(s) {
     r === "wrong_user" ? [`This dose is for ${s.name}`, s.seen_user ? `I see ${s.seen_name || cap(s.seen_user)}.` : ""] :
     r === "no_face" ? ["I couldn't see you", "Stand in front of the box and look at the camera."] :
     r === "unknown_face" ? ["I don't recognize you", `Only ${s.name} can take this dose.`] :
+    ["not_enrolled", "no_users"].includes(r) ? [`I don't know ${s.name}'s face yet`, "Please ask for help to add it."] :
     ["The camera isn't ready", "Try again in a moment."];
   return [`<div class="panel red"><h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div>${medRows(s.dose, "compact")}</div>`,
           [btn(snoozeLabel(), () => send("snooze"), "quiet"), btn("Try again", () => send("retry"), "primary")]];

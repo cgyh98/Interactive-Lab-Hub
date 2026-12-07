@@ -99,7 +99,7 @@ def test_wrong_user_then_retry_with_green():
     r = Run()
     r.send(sm.DoseDue(dose()))
     r.verified(ok=False, reason="wrong_user", user="jacey")
-    assert r.state == sm.VERIFY_FAILED and r.last(sm.Leds) == sm.Leds("off", "on")
+    assert r.state == sm.VERIFY_FAILED and r.last(sm.Leds) == sm.Leds("pulse", "on")
     assert r.last(sm.Say).text == "Sorry, this dose is for Gabi."
     assert r.last(sm.Log).event == "verify_failed" and r.last(sm.Log).data["seen"] == "jacey"
     assert r.m.snapshot(r.now)["reason"] == "wrong_user"
