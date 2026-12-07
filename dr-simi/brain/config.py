@@ -5,6 +5,7 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 SCHEDULE_PATH = BASE / "schedule.json"
+SETTINGS_PATH = BASE / "settings.json"     # changed from the touchscreen (git-ignored)
 
 # ---------------- dose flow (seconds) ----------------
 VERIFY_TIMEOUT_S = 10      # eyes gets this long to find the user (brain waits +5 s for the answer)

@@ -41,12 +41,13 @@ class FakeClient:
     def publish(self, topic, payload, qos=0, retain=False): self.sent.append((topic, json.loads(payload)))
 
 
-def make_brain(schedule=SCHEDULE):
+def make_brain(schedule=SCHEDULE, settings_path=None):
     cli = FakeClient()
     log = get_logger("brain-test")
     svc = MqttService("brain", MqttSettings(), client=cli, logger=log)
     dev = make_devices({"buttons", "gesture", "speaker", "backlight"}, lambda m: None)
-    return Brain(schedule, dev, svc, demo=True, now=0.0, sim={"buttons", "gesture"}), svc, cli
+    return Brain(schedule, dev, svc, demo=True, now=0.0, sim={"buttons", "gesture"},
+                 settings_path=settings_path), svc, cli
 
 
 def deliver(svc, sub, payload):
@@ -95,6 +96,41 @@ def test_screen_sleeps_when_nobody_is_around():
     b.dev["gesture"].wave()
     b.step(201.0)
     assert b.dev["backlight"].is_on
+
+
+def test_touch_commands_today_and_settings(tmp_path):
+    b, svc, cli = make_brain(settings_path=tmp_path / "settings.json")
+    deliver(svc, "presence", {"present": True, "faces": 1})
+    b.step(1.0)
+    assert sent(cli, "brain/settings")[-1] == {"demo": True, "snooze_min": 5}
+    assert [(d["dose_id"], d["status"]) for d in sent(cli, "brain/today")[-1]["doses"]] == [("demo1-gabi", "upcoming")]
+    b.step(5.0)
+    assert sent(cli, "brain/today")[-1]["doses"][0]["status"] == "now"
+    deliver(svc, "brain/command", {"cmd": "snooze"})                 # touch "Snooze" = red button
+    b.step(5.5)
+    assert b.machine.state == sm.SNOOZED and sent(cli, "brain/today")[-1]["doses"][0]["status"] == "snoozed"
+    deliver(svc, "brain/command", {"cmd": "settings", "snooze_min": 99})
+    b.step(6.0)
+    assert sent(cli, "brain/settings")[-1]["snooze_min"] == 30 and b.machine.t.snooze_s == 1800
+    assert json.loads((tmp_path / "settings.json").read_text())["snooze_min"] == 30   # survives a restart
+    deliver(svc, "brain/command", {"cmd": "settings", "demo": False})
+    b.step(7.0)
+    assert sent(cli, "brain/today")[-1]["demo"] is False
+    b2, svc2, cli2 = make_brain(settings_path=tmp_path / "settings.json")
+    assert b2.settings["snooze_min"] == 30
+
+
+def test_touch_retry_after_failed_verify():
+    b, svc, cli = make_brain()
+    deliver(svc, "presence", {"present": True, "faces": 1})
+    b.step(5.0)
+    req = sent(cli, "eyes/verify")[-1]
+    deliver(svc, "eyes/result", {"request_id": req["request_id"], "verified": False, "reason": "no_face"})
+    b.step(6.0)
+    assert b.machine.state == sm.VERIFY_FAILED
+    deliver(svc, "brain/command", {"cmd": "retry"})
+    b.step(7.0)
+    assert b.machine.state == sm.VERIFYING and sent(cli, "eyes/verify")[-1]["request_id"] != req["request_id"]
 
 
 # ---------------- end to end ----------------

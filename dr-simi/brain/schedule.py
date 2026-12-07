@@ -142,6 +142,10 @@ class DoseClock:
         self._given.update(d.dose_id for d in out)
         return out
 
+    def today(self, now: float) -> list:
+        """today's doses (or the demo doses in demo mode), for the schedule screen"""
+        return list(self._demo) if self.demo else self.schedule.doses_on(datetime.fromtimestamp(now).date())
+
     def upcoming(self, now: float, n: int = 1) -> list:
         """next doses after now (for the idle screen)"""
         if self.demo:

@@ -14,6 +14,9 @@ MQTT (prefix from DRSIMI_TOPIC_PREFIX, default drsimi)
   brain -> hands   hands/dispense   {"request_id","items":[{"gate","count"}]}
   brain -> all     brain/state      snapshot for the screen (retained)
   brain -> all     brain/log        {"event": dose_taken | dose_missed | dose_snoozed | verify_failed | dispense_failed, ...}
+  brain -> all     brain/today      today's doses with status (retained)
+  brain -> all     brain/settings   {"demo": bool, "snooze_min": int} (retained)
+  screen -> brain  brain/command    {"cmd": "snooze" | "retry" | "wake"}  /  {"cmd": "settings", "demo"?, "snooze_min"?}
   in:  eyes/result, presence, eyes/status, hands/progress, hands/result, hands/status
 """
 import argparse
@@ -55,12 +58,20 @@ def make_devices(sim: set, log):
 
 
 class Brain:
-    def __init__(self, schedule: Schedule, devices: dict, svc, demo=False, now=None, sim=frozenset()):
+    def __init__(self, schedule: Schedule, devices: dict, svc, demo=False, now=None, sim=frozenset(),
+                 settings_path=None):
         now = time.time() if now is None else now
         self.log = svc.log
         self.svc, self.dev, self.schedule = svc, devices, schedule
         self.machine = sm.DoseMachine(sm.Timing.from_config(config), schedule.display_name)
-        self.clock = DoseClock(schedule, now, demo=demo, catch_up_s=config.MISSED_AFTER_S)
+        self.settings_path = Path(settings_path) if settings_path else None
+        self.settings = {"demo": False, "snooze_min": round(config.SNOOZE_S / 60), **self._load_settings()}
+        if demo:
+            self.settings["demo"] = True
+        self.machine.t.snooze_s = self.settings["snooze_min"] * 60
+        self.clock = DoseClock(schedule, now, demo=self.settings["demo"], catch_up_s=config.MISSED_AFTER_S)
+        self.history = {}                      # dose_id -> taken | missed | snoozed | failed
+        self._last_today_key, self._settings_pub = None, False
         self.events = queue.Queue()            # filled by MQTT callbacks, drained by the main loop
         self.services = {"eyes": "unknown", "hands": "unknown"}
         self.running = True
@@ -73,10 +84,56 @@ class Brain:
         svc.on("hands/result", lambda p, t: self.events.put(sm.DispenseResult(p)))
         for name in self.services:
             svc.on(f"{name}/status", lambda p, t, name=name: self._service_status(name, p), raw=True)
+        svc.on("brain/command", lambda p, t: self.events.put(("command", p)))
         if "buttons" in sim:
             svc.on("brain/sim/button", lambda p, t: self.dev["buttons"].press(str(p.get("button"))))
         if "gesture" in sim:
             svc.on("brain/sim/wave", lambda p, t: self.dev["gesture"].wave())
+
+    # ---------- settings (changed from the touchscreen) ----------
+    def _load_settings(self) -> dict:
+        if self.settings_path and self.settings_path.exists():
+            try:
+                s = json.loads(self.settings_path.read_text())
+                return {k: s[k] for k in ("demo", "snooze_min") if k in s}
+            except (ValueError, OSError) as e:
+                self.log.warning(f"ignoring {self.settings_path.name}: {e}")
+        return {}
+
+    def _change_settings(self, p, now):
+        changed = False
+        if "snooze_min" in p:
+            try:
+                mins = max(1, min(30, int(p["snooze_min"])))
+            except (TypeError, ValueError):
+                mins = self.settings["snooze_min"]
+            if mins != self.settings["snooze_min"]:
+                self.settings["snooze_min"], changed = mins, True
+                self.machine.t.snooze_s = mins * 60
+        if "demo" in p and bool(p["demo"]) != self.settings["demo"]:
+            self.settings["demo"], changed = bool(p["demo"]), True
+            self.clock = DoseClock(self.schedule, now, demo=self.settings["demo"], catch_up_s=config.MISSED_AFTER_S)
+            self.history = {k: v for k, v in self.history.items() if not k.startswith("demo")}
+        if changed:
+            self.log.info(f"settings: {self.settings}")
+            self._settings_pub = False
+            if self.settings_path:
+                self.settings_path.write_text(json.dumps(self.settings, indent=2) + "\n")
+
+    def _command(self, p, now) -> list:
+        cmd = p.get("cmd")
+        self._last_activity = now
+        if cmd == "snooze":
+            return [sm.Button("red")]                   # exactly what the red button does
+        if cmd == "retry":
+            return [sm.Retry()]
+        if cmd == "wake":
+            self.dev["backlight"].on()
+        elif cmd == "settings":
+            self._change_settings(p, now)
+        else:
+            self.log.warning(f"unknown command {p}")
+        return []
 
     def _service_status(self, name, status):
         if self.services.get(name) != status:
@@ -88,7 +145,8 @@ class Brain:
         now = time.time() if now is None else now
         events = []
         while not self.events.empty():
-            events.append(self.events.get_nowait())
+            e = self.events.get_nowait()
+            events += self._command(e[1], now) if isinstance(e, tuple) else [e]
         events += [sm.Button(b) for b in self.dev["buttons"].poll()]
         events += [sm.Wave() for _ in self.dev["gesture"].poll()]
         events += [sm.DoseDue(d) for d in self.clock.due(now)]
@@ -108,6 +166,10 @@ class Brain:
                 self._do(a, now)
         self._screen(now)
         self._publish_state(now)
+        self._publish_today(now)
+        if not self._settings_pub:
+            self._settings_pub = True
+            self.svc.publish("brain/settings", self.settings, retain=True)
 
     def _do(self, a, now):
         if isinstance(a, sm.Say):
@@ -124,6 +186,10 @@ class Brain:
             self.svc.publish("hands/dispense", {"request_id": a.request_id, "items": a.items})
         elif isinstance(a, sm.Log):
             self.log.info(f"log: {a.event} {a.data}")
+            status = {"dose_taken": "taken", "dose_missed": "missed", "dose_snoozed": "snoozed",
+                      "dispense_failed": "failed"}.get(a.event)
+            if status:
+                self.history[a.data["dose_id"]] = status
             self.svc.publish("brain/log", {"event": a.event, "time": datetime.fromtimestamp(now).isoformat(timespec="seconds"),
                                            **a.data})
         elif isinstance(a, sm.Wake):
@@ -154,6 +220,30 @@ class Brain:
         if key != self._last_state_key or (snap["seconds_left"] is not None and now - self._last_state_pub >= 1):
             self._last_state_key, self._last_state_pub = key, now
             self.svc.publish("brain/state", snap, retain=True)
+
+    def _publish_today(self, now):
+        m = self.machine
+        current = m.dose.dose_id if m.dose else None
+        snoozed = {d.dose_id for d, _ in m.snoozed}
+        queued = {d.dose_id for d in m.queue}
+        doses = []
+        for d in self.clock.today(now):
+            if d.dose_id == current:
+                status = "now"
+            elif d.dose_id in snoozed:
+                status = "snoozed"
+            elif d.dose_id in self.history:
+                status = self.history[d.dose_id]
+            elif d.dose_id in queued:
+                status = "waiting"
+            else:
+                status = "upcoming" if d.due > now else "not_recorded"
+            doses.append({**d.to_dict(), "time": datetime.fromtimestamp(d.due).strftime("%H:%M"),
+                          "name": self.schedule.display_name(d.user), "status": status})
+        key = json.dumps(doses, sort_keys=True)
+        if key != self._last_today_key:
+            self._last_today_key = key
+            self.svc.publish("brain/today", {"demo": self.settings["demo"], "doses": doses}, retain=True)
 
     # ---------- run ----------
     def run(self, period=0.1):
@@ -202,9 +292,9 @@ def main():
     schedule = Schedule.load(a.schedule)
     devices = make_devices(sim, lambda m: log.info(m))
     brain = Brain(schedule, devices, MqttService("brain", mqtt_settings(), logger=log), demo=a.demo,
-                  sim=sim)
+                  sim=sim, settings_path=config.SETTINGS_PATH)
     log.info(f"schedule: {len(schedule.meds)} meds for {', '.join(schedule.users)}"
-             f"{' (DEMO clock)' if a.demo else ''}; simulated: {', '.join(sorted(sim)) or 'nothing'}")
+             f"{' (DEMO clock)' if brain.settings['demo'] else ''}; simulated: {', '.join(sorted(sim)) or 'nothing'}")
     if sim & {"buttons", "gesture"} and sys.stdin.isatty():
         threading.Thread(target=keyboard, args=(brain,), daemon=True).start()
         log.info("keys: g = green button, r = red button, w = wave (+ Enter)")

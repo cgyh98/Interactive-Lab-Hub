@@ -223,3 +223,24 @@ def test_buttons_do_nothing_harmful_when_idle():
     assert r.send(sm.Button("red")) == []
     assert r.send(sm.Button("green")) == [sm.Wake()]
     assert r.state == sm.IDLE
+
+
+def test_touch_retry_checks_again_but_never_dispenses():
+    r = Run()
+    r.send(sm.DoseDue(dose()))
+    r.verified(ok=False, reason="no_face", user=None)
+    r.send(sm.Retry())
+    assert r.state == sm.VERIFYING
+    r.verified()
+    r.send(sm.Retry())                                     # touch in AWAIT_CONFIRM: nothing
+    assert r.state == sm.AWAIT_CONFIRM and not r.all(sm.Dispense)
+
+
+def test_snooze_length_can_change_at_runtime():
+    r = Run()
+    r.m.t.snooze_s = 60
+    r.send(sm.DoseDue(dose()))
+    r.send(sm.Button("red"))
+    assert r.last(sm.Say).text == "Okay Gabi, I'll remind you in 1 minute."
+    r.tick(60)
+    assert r.state == sm.VERIFYING

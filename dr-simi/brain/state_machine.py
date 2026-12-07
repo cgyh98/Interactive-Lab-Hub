@@ -59,6 +59,11 @@ class DispenseResult:
 
 
 @dataclass(frozen=True)
+class Retry:
+    """touchscreen "try again": check the face again (never dispenses, only the green button does)"""
+
+
+@dataclass(frozen=True)
 class Tick:
     pass
 
@@ -156,6 +161,11 @@ class DoseMachine:
             self._someone_there(out, now, came_back=True)
         elif isinstance(event, Button):
             self._button(event.name, out, now)
+        elif isinstance(event, Retry):
+            if self.state in (DOSE_DUE, VERIFY_FAILED):
+                self._verify(out, now)
+            elif self.state in (IDLE, SNOOZED):
+                out.append(Wake())
         elif isinstance(event, VerifyResult):
             self._verify_result(event.result, out, now)
         elif isinstance(event, DispenseProgress):
