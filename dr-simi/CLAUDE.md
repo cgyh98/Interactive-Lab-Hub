@@ -262,6 +262,10 @@ Leave clear `TODO(team)` spots for photos/video and anything only the team knows
 eyes Pi is up (`frambuesa2`, systemd `drsimi-eyes`, gabi + jacey + edmond enrolled) · the brain is built and tested on a laptop
 with `--sim` until the brain Pi is set up.
 **Decided (2026-12-07):** APDS-9960 dropped (see §2b, design decisions).
+**Decided (2026-12-07):** **eyes runs on the brain Pi** (one Pi does brain + eyes; the webcam is plugged into it, mounted
+sideways → `DRSIMI_EYES_ROTATE=270` in its `.env`). `scripts/brain_boot.sh install` adds `drsimi-eyes` when `eyes/.venv` exists.
+The old eyes Pi (`frambuesa2`) is retired — its `drsimi-eyes` must stay disabled (same MQTT client id), so it could become the hands Pi.
+Faces are enrolled on the brain Pi's camera (edmond so far; gabi + jacey to re-enroll).
 
 Still open:
 - Pi hostnames/IPs on the demo network.
