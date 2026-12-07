@@ -38,7 +38,7 @@ SAMPLES_PER_USER = 15
 # ---------------- presence (wake the screen) ----------------
 PRESENCE_ON_FRAMES = 2    # face seen in this many frames in a row -> present
 PRESENCE_OFF_S = 4.0      # no face for this long -> not present
-IDLE_FPS = 4              # processing rate when nobody asked for a verification
+IDLE_FPS = 2              # processing rate when nobody asked for a verification (low = cooler Pi; verify runs full speed)
 ANNOUNCE_SEEN = True      # also say who is in front of the camera (when idle)
 ANNOUNCE_EVERY_S = 3.0
 
