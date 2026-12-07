@@ -3,3 +3,4 @@
 sparkfun-qwiic-button          # green / red LED buttons
 adafruit-circuitpython-apds9960  # gesture / proximity / light sensor
 piper-tts                      # voice (then: python3 speaker_setup.py)
+smbus2                        # tools/apds_check.py --boost, button address changes

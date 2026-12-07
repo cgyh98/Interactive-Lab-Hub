@@ -80,3 +80,4 @@ python3 -m pytest -q        # 30 tests; the last one runs brain.py + fake eyes/h
 | `devices/` | Buttons, gesture sensor, speaker, backlight, each with a `Sim` version |
 | `speaker_setup.py` | Downloads the piper voice and tests the speaker |
 | `tools/sim_devices.py` | Fake eyes + hands for laptop testing |
+| `tools/apds_check.py` | Guided wave / light test of the APDS-9960 on the Pi (spoken steps) |
