@@ -2,15 +2,18 @@
   "_comment": "TODO(team): real demo users, meds and Tic Tac colors per gate. gate 0 = left tube. Times are 24 h HH:MM.",
   "users": {
     "gabi": {"name": "Gabriela"},
-    "jacey": {"name": "Jacey"}
+    "jacey": {"name": "Jacey"},
+    "edmond": {"name": "Edmond"}
   },
   "meds": [
     {"name": "Vitamin D", "user": "gabi",  "gate": 0, "pills": 1, "times": ["08:00", "20:00"], "color": "#f4f1e8"},
     {"name": "Iron",      "user": "gabi",  "gate": 1, "pills": 2, "times": ["08:00"],          "color": "#ff8c1a"},
-    {"name": "Omega-3",   "user": "jacey", "gate": 2, "pills": 1, "times": ["09:00", "21:00"], "color": "#3cb371"}
+    {"name": "Omega-3",   "user": "jacey", "gate": 2, "pills": 1, "times": ["09:00", "21:00"], "color": "#3cb371"},
+    {"name": "Magnesium", "user": "edmond", "gate": 2, "pills": 1, "times": ["13:00"],         "color": "#3cb371"}
   ],
   "demo": [
     {"after_s": 5,  "user": "gabi",  "meds": ["Vitamin D", "Iron"]},
-    {"after_s": 45, "user": "jacey", "meds": ["Omega-3"]}
+    {"after_s": 45, "user": "jacey", "meds": ["Omega-3"]},
+    {"after_s": 85, "user": "edmond", "meds": ["Magnesium"]}
   ]
 }
