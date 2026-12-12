@@ -397,7 +397,7 @@ Click a picture to open the video (GitHub plays it in the browser).
 
 ### Final system, full flow
 **TODO (team):** record one take of the finished system: dose due → face check → press green → pills drop →
-"taken" on the screen; then a wrong person → not recognized → red. Add it to `media/` and link it here.
+"taken" on the screen; then a wrong person → not recognized → red. Add it to `media/` and link it here. (we should have one from the expo day) 
 
 ### Final demo session, Dec 7
 
