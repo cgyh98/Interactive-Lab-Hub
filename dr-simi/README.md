@@ -76,6 +76,12 @@ Dates come from our photo and video timestamps and file dates.
 - **Manual loading.** If pills tip over when poured, load the tube by hand, tilted at 45°, so they slide in flat.
 - **Glue instead of printed clips.** If printers are booked, the screen is held with tape or hot glue on its black border.
 - **Cardboard box.** The box is parametric; cardboard first, then plywood or acrylic once dimensions are confirmed.
+- **Software fall-backs.** Every part of the software can run without its hardware, so a broken part doesn't stop the demo:
+  - no buttons or sensor: `brain.py --sim buttons` (keyboard), or `--sim` for everything;
+  - no dispenser: the `drsimi-sim-hands` service answers like the real one, so the whole flow still runs;
+  - face check failing (light, crowd): the person can try again with the green button, and the dose can be snoozed;
+  - one Pi down: face recognition, brain and screen all run on one Pi (that is how we ended up, §3.10);
+  - no schedule to wait for: **Start demo** on the screen starts a dose for any person right away.
 
 ---
 
@@ -164,6 +170,9 @@ Each service has a `--sim` mode (no hardware), so the whole system can run on a 
 
 ## 3. Design process
 
+**TODO (team): early sketches / storyboard.** Add photos of the first concept sketches and the storyboard
+(who uses Dr. Simi, when, and what they see and hear) to `media/` and link them here.
+
 | CAD: printed parts | CAD: box cutaway |
 |---|---|
 | ![All printed parts from dr_simi_parts.scad](fabrication/preview/printed_parts.png) | ![Cutaway of the box with gates, funnel and tray](fabrication/preview/box_cutaway.png) |
@@ -247,6 +256,11 @@ What made the demo work was a mechanical change plus a software one:
 | `SHAKE_WAIT` | 0.12 s | Time per half-wiggle |
 | `LOAD_HOLD` / `DROP_HOLD` | 0.6 s / 1.2 s | Pause so the pill can fall in / out |
 
+### User testing, Dec 7
+**TODO (team):** 3–5 sentences from the demo session: what classmates did without help, where they got stuck,
+what they said, and what we changed afterwards. Videos: [user testing](media/demo_user_testing.mp4),
+[touchscreen](media/demo_touchscreen.mp4).
+
 ### 3.10 Software and electronics on the brain Pi
 - **Face recognition tuned to the demo camera.** Enrolling each person on the camera and angle used at the demo gave verification scores of 0.74–0.94 in about 0.1 s (a match needs 0.40). The same person enrolled on a different camera scored 0.52.
 - **Sideways webcam.** The camera only fit sideways, so the picture is turned 270° in software before face detection. We found the angle by trying all four on a live face: at 270° the face was found in 84 of 84 frames, at the other angles in 0 to 3.
@@ -323,6 +337,21 @@ dr-simi/
 - Screen: 22-to-15-pin FFC into **CAM/DISP 1**; add `dtoverlay=vc4-kms-dsi-7inch` to `/boot/firmware/config.txt`.
 - **Brain Pi:** touchscreen (DSI), USB webcam, USB speaker, and the two Qwiic buttons on I2C (green `0x6F`, red changed to `0x6E` so both fit on one chain).
 
+```mermaid
+flowchart LR
+  BrainPi["Brain Pi (Raspberry Pi 5, 27 W USB-C)<br/>Mosquitto broker :1883"]
+  Screen["7-inch touchscreen"] -- "DSI ribbon" --> BrainPi
+  Cam["USB webcam (mounted sideways, rotated 270°)"] -- USB --> BrainPi
+  Spk["USB speaker"] -- USB --> BrainPi
+  BrainPi -- "Qwiic I2C" --> G["Green button 0x6F"] -- "Qwiic" --> R["Red button 0x6E"]
+  HandsPi["Hands Pi (Raspberry Pi 5)"]
+  HandsPi -- "I2C header" --> PCA["PCA9685 servo driver 0x40"]
+  PCA -- "ch 0" --> S0["Servo gate 0 (left)"]
+  PCA -- "ch 1" --> S1["Servo gate 1"]
+  PCA -- "ch 2" --> S2["Servo gate 2"]
+  HandsPi <-. "Wi-Fi, MQTT drsimi/*" .-> BrainPi
+```
+
 ### Software setup on the Pi
 ```bash
 sudo raspi-config        # Interface Options > I2C > Enable, then reboot
@@ -341,11 +370,11 @@ python3 -m pip install --user --break-system-packages 'gpiod>=2.2.2,<3'
 7. Hang the funnel under the gate shelf on the two 19 mm standoffs; put the tray under its spout.
 
 ### Running the full system
-Set up each service as in its README ([`brain/`](brain/README.md), [`eyes/`](eyes/README.md), [`hands/`](hands/README.md)), then:
+Set up each service as in its README (start with [`brain/`](brain/README.md#on-the-brain-pi-from-a-fresh-raspberry-pi-os-bookworm), the full brain Pi setup; [`eyes/`](eyes/README.md), [`hands/`](hands/README.md)), then:
 ```bash
 # brain Pi: broker, brain, face recognition, screen, all at boot
 bash ~/drsimi/dr-simi/scripts/brain_boot.sh install
-python3 ~/drsimi/dr-simi/eyes/enroll.py --name gabi     # once per person, in front of the camera
+~/drsimi/dr-simi/eyes/.venv/bin/python ~/drsimi/dr-simi/eyes/enroll.py --name gabi   # once per person
 # hands Pi: point it at the brain Pi, then start it at boot
 echo 'DRSIMI_MQTT_HOST=<brain Pi IP>' > ~/drsimi/dr-simi/.env
 sudo cp ~/drsimi/dr-simi/hands/systemd/drsimi-hands.service /etc/systemd/system/
@@ -365,6 +394,10 @@ python3 demo_dr_simi.py
 ## 5. Video
 
 Click a picture to open the video (GitHub plays it in the browser).
+
+### Final system, full flow
+**TODO (team):** record one take of the finished system: dose due → face check → press green → pills drop →
+"taken" on the screen; then a wrong person → not recognized → red. Add it to `media/` and link it here.
 
 ### Final demo session, Dec 7
 
