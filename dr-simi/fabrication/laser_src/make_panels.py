@@ -129,7 +129,10 @@ front = Part("front", W, H, panel(W, H, [sym(W,True), sym(H,True), sym(W,True), 
 fy = lambda y: H - y
 front.rect(20-5, fy(17+3), 20+5, fy(17-3))              # APDS-9960 window 10x6
 front.rect(10, fy(143), 186, fy(30))                    # pill window 176x113
-sx, sy, sw_, sh_ = 100, 209.2, 121.6, 78.4              # screen (flush cut)
+# screen: Hosyond 5" DSI. Window = active area (108 x 64.8) + 0.5 mm each side.
+# The glass sits BEHIND the panel (held by printed clips). Black border: top 3, bottom 7, left/right 5.5,
+# so the active area center is 2 mm above the glass center. Mount the screen with the WIDE border at the bottom.
+sx, sy, sw_, sh_ = 100, 207.2, 109.0, 65.8
 front.rect(sx-sw_/2, fy(sy+sh_/2), sx+sw_/2, fy(sy-sh_/2))
 front.rect(60, fy(308), 140, fy(268))                   # tray opening 80x40
 front.circle(225, fy(40), 20)                           # camera lens hole
