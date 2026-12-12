@@ -2,18 +2,18 @@
 
 **Interactive Devices, Fall 2026 · Cornell Tech · Final Project**
 
-**Team:** Jacey Hu (fabrication: 3D printing, laser cutting, mechanism) · Gabriela (software: screen, mic) · Edmond Kong (hardware assembly, laser cutting)
+**Team:** Jacey Hu (fabrication: 3D printing, laser cutting, mechanism) · Gabriela Yaulli (software: face recognition, touchscreen app, voice, integration) · Edmond Kong (hardware assembly, laser cutting)
 
 ![Classmates trying Dr. Simi at the final demo session](media/demo_session.jpg)
 
-Dr. Simi is a tabletop pill dispenser. A caregiver loads up to three kinds of pills and sets a schedule. At dose time Dr. Simi reminds the user, releases exactly one pill per dose from the right compartment into a tray at the front, and asks the user to look at the camera to confirm the dose.
+Dr. Simi is a tabletop pill dispenser. A caregiver loads up to three kinds of pills and sets a schedule. At dose time Dr. Simi reminds the user by name, checks with the camera that the right person is in front of it, and only after the user presses the green button releases the right pills, one at a time, into a tray at the front.
 
 | | |
 |---|---|
 | **Pills** | 3 compartments, one servo-driven gate each |
 | **Dose** | One pill per gate cycle, guaranteed by the mechanism |
-| **Interface** | 5" touchscreen, camera check, speaker, 2 buttons |
-| **Brain** | Raspberry Pi 5 + PCA9685 servo driver |
+| **Interface** | 5" touchscreen, face check, spoken reminders, green + red buttons |
+| **Brain** | 2 × Raspberry Pi 5 over MQTT: one runs the schedule, screen, camera and voice; one drives the servos (PCA9685) |
 | **Body** | Laser-cut cardboard box, PLA printed gates, funnel and tray |
 
 ▶ **Videos:** [screen UI](media/demo_screen_ui.mp4) · [user testing](media/demo_user_testing.mp4) · [taking a pill](media/demo_take_pill.mp4) · [touchscreen](media/demo_touchscreen.mp4) · [first gate test](media/first_gate_test.mp4) (all in [§5](#5-video))
@@ -45,7 +45,9 @@ Missed or doubled doses are common, especially for older adults and people manag
 | Nov 30 | First gate turning under code; funnel, tray and spacers printed |
 | Dec 1 | Final gate plates (servo mount v6), funnel reprint, laser box v2 |
 | Dec 1 to 6 | Two more gates assembled, cardboard box cut, screen mounted, three-gate demo code |
+| Dec 6 | Software: face recognition service, dose state machine and schedule, touchscreen app; buttons, speaker and screen running on the brain Pi |
 | Dec 7 | Prototype shown to the professor and tested by classmates at the demo session; block test pills printed |
+| Dec 7 | Hands service on the servo Pi; face recognition moved onto the brain Pi; the full flow (face check → green button → pills → logged as taken) working end to end; "Start demo" on the screen |
 | Dec 7 to 12 | Jam fixes (looser assembly, shake code), servo calibration, documentation |
 
 Dates come from our photo and video timestamps and file dates.
@@ -54,14 +56,15 @@ Dates come from our photo and video timestamps and file dates.
 
 | Part | Qty | Notes |
 |---|---|---|
-| Raspberry Pi 5 | 1 | Hostname `jacey-pi` |
+| Raspberry Pi 5 | 2 | **Hands** (`jacey-pi`, servo driver) and **brain** (schedule, screen, camera, voice, buttons, MQTT broker) |
+| 27 W USB-C power supply (official) | 1 | The brain Pi needs it: it showed undervoltage before (§3.10) |
 | PCA9685 16-channel servo driver (HAT/bonnet) | 1 | I2C address `0x40` |
 | Miuzei MS18 micro servo (SG90-type, 9 g) | 3 | One per gate |
 | Hosyond 5" IPS MIPI DSI touchscreen, 800×480 | 1 | Pi 5 needs the 22-pin to 15-pin FFC cable |
-| Camera | 1 | Dose check ("look at the camera") |
-| Speaker | 1 | Behind the front grille |
-| Push buttons | 2 | Front panel, right side |
-| APDS-9960 sensor | 1 | Planned as a pill-drop sensor, **not used** in the final build |
+| USB webcam (1080p) | 1 | Face check, on the brain Pi. Mounted sideways, so the picture is turned 270° in software |
+| USB speaker | 1 | Behind the front grille; spoken reminders with piper text-to-speech |
+| SparkFun Qwiic LED buttons | 2 | Green (confirm) and red (snooze), front panel right side, I2C `0x6F` / `0x6E` |
+| APDS-9960 sensor | 1 | Planned as a pill-drop sensor, then tried as wave-to-wake (§3.10); **not used** in the final build |
 | PLA filament | ~400 g | Bambu Lab X1 Carbon / X2D at the MakerLAB |
 | 2 to 3 mm cardboard (prototype box) | 3 sheets 24×18 in | Final version planned in 3 mm plywood or acrylic |
 | 3 mm clear acrylic | 190×130 mm | Pill viewing window |
@@ -103,19 +106,59 @@ Front panel, top to bottom: the three gates and pill tubes behind the clear wind
 3. At the **LOAD** angle, the pocket sits under the tube and exactly one pill drops in.
 4. At the **DROP** angle, the pocket sits over the exit hole and the pill falls out. The tube and the exit are 90° apart, so there is never a straight path for a second pill.
 5. All three gates drop into a shared **funnel** that leads to the **tray** at the front of the box.
-6. The **schedule** (which gate, how many pills, when) runs on the Pi. The touchscreen shows the next dose.
+6. The **schedule** (who, which gate, how many pills, when) runs on the brain Pi. At dose time it checks the user's face, waits for the green button, then tells the servo Pi which gates to turn (see [Software](#software)).
 
 ### Interaction
 - **Refill:** pull a tube out through the top panel, fill it, and slide it back in.
-- **Dose time:** Dr. Simi dispenses, the screen and speaker remind the user, and the user takes the pill from the tray.
-- **Demo mode:** a command menu lets anyone dispense on demand: `0`, `1`, `2` for one pill from a gate, `1x3` for three pills, `s` for the timed schedule demo.
+- **Dose time:** a chime and a spoken reminder ("Hi Gabriela, time for your Vitamin D and Iron. Please look at the camera."), and the screen shows the pills and their colors.
+- **Face check:** the user looks at the camera. If it is the right person, the **green** button lights up. If not, the **red** button lights up and Dr. Simi says who the dose is for; the user can try again.
+- **Confirm:** the user presses the green button, the gates drop the pills one at a time, and the dose is logged as taken. The red button (or "Snooze" on the screen) snoozes the dose. A dose nobody takes within 30 minutes is logged as missed.
+- **Demo:** "Start demo" on the touchscreen starts a dose for any of us right away. For testing the mechanism alone, `code/demo_dr_simi.py` has a keyboard menu: `0`, `1`, `2` for one pill from a gate, `1x3` for three pills, `s` for a timed schedule.
 
 ### Screen
 At dose time the screen greets the user by name, shows which pill to take and how many (for example "Omega-3 × 1"), and asks them to look at the camera so Dr. Simi can check that the dose was taken. A "Snooze 5 min" button pushes the reminder back.
 
 ![Dose screen: "Hi Jacey", Omega-3 × 1, "Checking... look at the camera", Snooze 5 min](media/demo_screen_ui_thumb.jpg)
 
-> TODO (Gabriela): add the rest of the app flow (setup / schedule screens)
+The screen is a web page (Flask + Socket.IO) shown full screen in Chromium on the brain Pi. It follows the brain's state, so it always shows the step the user is on. Taps go back to the brain as commands. Every target is at least 64 px, and the physical green button stays the only way to dispense. Screenshots of every screen ([`ui/tools/screenshots.py`](ui/tools/screenshots.py) regenerates them):
+
+| 1. Idle: clock and next dose | 2. Dose due | 3. Checking the face |
+|---|---|---|
+| ![Idle screen: clock, next dose, Start demo / Today / Settings](media/screens/1_idle.png) | ![Hi Gabriela, time for your Vitamin D and Iron, look at the camera](media/screens/2_dose_due.png) | ![Checking... look at the camera](media/screens/3_verifying.png) |
+| **4. Not recognized** (red button lit) | **5. Verified: press green** | **6. Dispensing** |
+| ![I don't recognize you. Only Gabriela can take this dose. Try again](media/screens/4_not_recognized.png) | ![Thanks, Gabriela! Press the green button on the right of the screen](media/screens/5_press_green.png) | ![Here come your pills, progress per medication](media/screens/6_dispensing.png) |
+| **7. Done** | **8. Today** | **9. Start demo** |
+| ![All done, Gabriela! Your pills are in the tray](media/screens/7_done.png) | ![Today's doses with taken / upcoming status](media/screens/8_today.png) | ![Start a demo dose for Gabriela, Jacey or Edmond](media/screens/9_start_demo.png) |
+| **10. Settings** | | |
+| ![Demo mode on/off, snooze length](media/screens/10_settings.png) | | |
+
+- **Schedule:** there is no setup screen. Users, medications, gates, pill counts, times and colors live in [`brain/schedule.json`](brain/schedule.json). The touchscreen shows today's doses (8) and lets anyone change the snooze length and turn the fast demo clock on or off (10).
+- **Who it is for:** the screen, voice and Today list use each person's name; the med colors match the Tic Tacs in each tube.
+- **Problems are shown, not hidden:** "Camera offline" or "Dispenser offline" appears in the top bar if a service drops off, and a failed dispense says so on screen and out loud.
+
+### Software
+Dr. Simi's software is split into small services that talk over **MQTT** (a Mosquitto broker on the brain Pi). The **brain** is the only part that decides anything; the camera and the servos just answer its requests.
+
+```
+ BRAIN Pi (Raspberry Pi 5)                                 HANDS Pi (jacey-pi)
+ ┌───────────────────────────────────────────────┐        ┌────────────────────────┐
+ │ brain/  schedule + dose state machine          │  MQTT  │ hands/                 │
+ │         green/red buttons, speaker (piper)     │◄──────►│ PCA9685 → 3 servo gates│
+ │ eyes/   USB webcam → face recognition          │        │ one pill at a time     │
+ │ ui/     touchscreen app (Chromium kiosk)       │        └────────────────────────┘
+ │ Mosquitto broker                               │
+ └───────────────────────────────────────────────┘
+```
+
+| Part | What it does |
+|---|---|
+| `brain/` | Reads the schedule, runs one dose at a time through a state machine (idle → dose due → checking face → press green → dispensing → done, plus snoozed, missed and "not you"), drives the buttons' lights and the voice, and logs each dose as taken, snoozed or missed |
+| `eyes/` | Face recognition with OpenCV (YuNet finds faces, SFace compares them). The expected person must match on **3 frames in a row**. Only face *embeddings* (128 numbers per sample) are stored, never photos |
+| `hands/` | Turns a request like "gate 0 × 1, gate 1 × 1" into servo moves using Jacey's calibrated angles and shake motion (§3.9), one gate at a time, about 7 s per pill. Reports each pill and the result |
+| `ui/` | The touchscreen app above |
+| `shared/` | MQTT connection and settings used by every service |
+
+Each service has a `--sim` mode (no hardware), so the whole system can run on a laptop, and tests that run without a Pi. All services start at boot (systemd), and the screen opens full screen on its own.
 
 ---
 
@@ -204,10 +247,27 @@ What made the demo work was a mechanical change plus a software one:
 | `SHAKE_WAIT` | 0.12 s | Time per half-wiggle |
 | `LOAD_HOLD` / `DROP_HOLD` | 0.6 s / 1.2 s | Pause so the pill can fall in / out |
 
-### 3.10 What we would do next
+### 3.10 Software and electronics on the brain Pi
+- **Face recognition tuned to the demo camera.** Enrolling each person on the camera and angle used at the demo gave verification scores of 0.74–0.94 in about 0.1 s (a match needs 0.40). The same person enrolled on a different camera scored 0.52.
+- **Sideways webcam.** The camera only fit sideways, so the picture is turned 270° in software before face detection. We found the angle by trying all four on a live face: at 270° the face was found in 84 of 84 frames, at the other angles in 0 to 3.
+- **APDS-9960 dropped.** We tried it for wave-to-wake. With the library defaults its proximity reading stayed at 1–3 with a hand at 5, 10 and 15 cm and only rose when the sensor was covered; with maximum LED boost and gain it read about 216 all the time. The camera, touchscreen and buttons already wake the screen, so we left it out.
+- **Two Pis instead of three.** Face recognition first ran on its own Pi. Moving it onto the brain Pi removed one Pi and one Wi-Fi link from the demo.
+- **Power.** The brain Pi reported undervoltage (about 4.9 V) under load. The supply was not plugged directly into the Pi; once it was (official 27 W supply), the input stayed at 5.1 V with no undervoltage.
+- **Heat without a fan.** With face recognition added, the Pi reached 75 °C and briefly slowed itself down. Decoding only the camera frames we use and checking for faces 2 times per second when idle (full speed during a check) cut face recognition from 44% to 12% of a CPU core, and the Pi settled at 66–69 °C.
+- **Dispense timing.** Jacey's shake motion takes about 6.9 s per pill. The brain first allowed 2.5 s per pill, so in the first full test it reported a failure while the pills were still coming out. We raised it to 8 s per pill.
+- **Clear feedback.** After a failed face check the red light stays on and the green one pulses, because pressing green tries again. A sentence is not queued twice, so fast button presses don't make the voice repeat itself.
+
+### 3.11 Known limits
+- **No liveness check:** a printed photo of an enrolled face could pass. A real product would need blink detection or a depth camera.
+- The face check needs light on the face; a bright window behind the user makes it fail.
+- The two Pis find each other by IP address on the network. On a new network the hands Pi's broker address has to be updated.
+
+### 3.12 What we would do next
 - Round tablets with a round tube and pocket, which is the most common real pill shape.
 - A pill-drop sensor (break-beam or the APDS-9960) to confirm each dose and retry on a jam.
 - A separate 5 V supply for the servos.
+- A liveness check for the face recognition, and a fan for the brain Pi.
+- Our own network (travel router or a direct Ethernet cable between the Pis) so the demo does not depend on the venue's Wi-Fi.
 - Plywood or acrylic box, and tubes as pharmacy-filled cartridges.
 
 ---
@@ -226,7 +286,13 @@ dr-simi/
 │   ├── servo_check_hat.py    # zero / step-by-step test for one gate
 │   ├── servo_test.py         # early GPIO version (not used with the servo driver)
 │   └── servo_check.py        # early GPIO version (not used with the servo driver)
-├── media/                    # photos and videos used in this README
+├── brain/                    # schedule.json, dose state machine, buttons / speaker / screen drivers
+├── eyes/                     # face recognition service (enroll.py to add a person)
+├── hands/                    # servo gate service (Jacey's angles and shake motion)
+├── ui/                       # touchscreen app; tools/screenshots.py for the README pictures
+├── shared/                   # MQTT + settings used by every service
+├── scripts/                  # brain_boot.sh + systemd units (start everything at boot)
+├── media/                    # photos and videos used in this README (screens/ = touchscreen screenshots)
 └── fabrication/
     ├── dr_simi_parts.scad    # parametric source for all printed parts (first version, see note)
     ├── *.3mf                 # Bambu Studio plates (see table below)
@@ -255,6 +321,7 @@ dr-simi/
 - Servo driver (PCA9685) on the Pi header, I2C address `0x40`.
 - Servos on driver channels **0, 1, 2** (gate 1, 2, 3). Brown/black wire to GND.
 - Screen: 22-to-15-pin FFC into **CAM/DISP 1**; add `dtoverlay=vc4-kms-dsi-7inch` to `/boot/firmware/config.txt`.
+- **Brain Pi:** touchscreen (DSI), USB webcam, USB speaker, and the two Qwiic buttons on I2C (green `0x6F`, red changed to `0x6E` so both fit on one chain).
 
 ### Software setup on the Pi
 ```bash
@@ -273,7 +340,20 @@ python3 -m pip install --user --break-system-packages 'gpiod>=2.2.2,<3'
 6. `python3 calibrate.py <ch>`: record LOAD and DROP and paste the printed line into `dr_simi_config.py`.
 7. Hang the funnel under the gate shelf on the two 19 mm standoffs; put the tray under its spout.
 
-### Running
+### Running the full system
+Set up each service as in its README ([`brain/`](brain/README.md), [`eyes/`](eyes/README.md), [`hands/`](hands/README.md)), then:
+```bash
+# brain Pi: broker, brain, face recognition, screen, all at boot
+bash ~/drsimi/dr-simi/scripts/brain_boot.sh install
+python3 ~/drsimi/dr-simi/eyes/enroll.py --name gabi     # once per person, in front of the camera
+# hands Pi: point it at the brain Pi, then start it at boot
+echo 'DRSIMI_MQTT_HOST=<brain Pi IP>' > ~/drsimi/dr-simi/.env
+sudo cp ~/drsimi/dr-simi/hands/systemd/drsimi-hands.service /etc/systemd/system/
+sudo systemctl enable --now drsimi-hands
+```
+Then tap **Start demo** on the screen and pick a person.
+
+### Running the mechanism on its own
 ```bash
 cd ~/dr-simi/code
 python3 demo_dr_simi.py
