@@ -170,8 +170,18 @@ Each service has a `--sim` mode (no hardware), so the whole system can run on a 
 
 ## 3. Design process
 
-**TODO (team): early sketches / storyboard.** Add photos of the first concept sketches and the storyboard
-(who uses Dr. Simi, when, and what they see and hear) to `media/` and link them here.
+### Storyboards
+We designed Dr. Simi around two people: Bob, an elderly patient who takes several medications, and Alice, the relative who takes care of him.
+
+**Setting up Dr. Simi.** Alice is Bob's primary caretaker and helps him with his medication, but she can't be around all the time, so she needs a device to help her. She sets up face recognition for Bob, sets a schedule (how many pills, on which days, and at what time), and loads the pills to match.
+
+![Setup storyboard, six panels: Alice takes care of Bob, buys Dr. Simi, sets up his face recognition, sets the medication schedule, and adds the pills; Bob is set to receive his medication at 5 PM](media/storyboard2.jpg)
+
+**A typical day for Bob.** Bob no longer has to remember which pills to take or when. He hears the alarm, verifies his face, and presses a button to receive his medication.
+
+![Daily use storyboard, six panels: Bob is confused about his medication, Dr. Simi rings at 5 PM, he does the face recognition and presses the button, the pills are dispensed, and he receives his medication](media/storyboard1.jpg)
+
+### CAD model
 
 | CAD: printed parts | CAD: box cutaway |
 |---|---|
@@ -230,15 +240,22 @@ So we moved all angles into one file, `dr_simi_config.py`, and wrote `calibrate.
 - The screen window was changed from a flush cut of the whole glass to a window the size of the **active area** (109 × 65.8 mm, offset 2 mm up because the bottom bezel is wider), with the glass behind the panel and held by Z-shaped clips (8 mm step).
 - Refill holes became 13.5 × 18.5 mm rectangles and the tube grew to 135 mm, so a tube can be **pulled out through the top** to refill.
 
-![Fitting the gates and tubes into the cardboard box](media/assembly.jpg)
+| Gluing the cardboard box together | Fitting the gates and tubes into the box |
+|---|---|
+| ![Hot-gluing the laser-cut cardboard panels, with the divider, shelves, window and screen cutouts visible](media/box_assembly.jpg) | ![Fitting the gates and tubes into the cardboard box](media/assembly.jpg) |
 
 ### 3.7 Pills jamming
 Tic Tacs sometimes stood upright in the pocket or a second pill got caught, stalling the disc. We found:
 - Pills mostly **stood up during loading**, falling 12 cm into an empty tube. Loading the tube tilted fixed most of it.
 - The tube (13.5 × 8.5 mm) was too loose for a 12 × 7 mm mint, leaving room to tumble.
+- **Two vertical pills** side by side in the pocket also jammed the dispenser.
+
+<img src="media/pill_jam.jpg" alt="Gate with the tube removed: two pink Tic Tacs standing upright side by side in the pocket" width="400">
 
 ### 3.8 Trying a pill that cannot flip (did not work)
 Our first idea was to change the pill instead of the gate. A 13.0 × 7.8 × 5.2 mm block with 0.4 mm chamfers needs 13.72 mm of room to stand up and 8.96 mm to roll onto its edge. The tube only has 13.5 and 8.5 mm, so in theory a block that goes in flat cannot turn over, like coins in a coin tube. We made 3D-printed (`plate_test_pills_36.3mf`) and laser-cut versions (5 mm acrylic, with a three-size kerf test sheet).
+
+<img src="media/acrylic_pills.jpg" alt="Laser-cut acrylic block pills next to a yellow printed tube" width="400">
 
 **Result:** the block pills did not solve the jam. They still got stuck, so we dropped them and went back to fixing the gate itself.
 
@@ -256,10 +273,18 @@ What made the demo work was a mechanical change plus a software one:
 | `SHAKE_WAIT` | 0.12 s | Time per half-wiggle |
 | `LOAD_HOLD` / `DROP_HOLD` | 0.6 s / 1.2 s | Pause so the pill can fall in / out |
 
+After all the fitting problems and jams, we finally managed to get it to work: the pills drop from the tube, through the gate and the funnel, and land in the tray.
+
+[![Pink Tic Tacs in the blue tray after dropping through the gate and funnel](media/first_success_thumb.jpg)](media/first_success.mp4)
+
+*Our first successful dispense, with one gate in the box (click to play).*
+
 ### User testing, Dec 7
-**TODO (team):** 3–5 sentences from the demo session: what classmates did without help, where they got stuck,
-what they said, and what we changed afterwards. Videos: [user testing](media/demo_user_testing.mp4),
-[touchscreen](media/demo_touchscreen.mp4).
+- **Face verification was confusing.** Only our team was enrolled in Dr. Simi, so classmates couldn't fully use it unless one of us was present. They were left wondering what the machine was for.
+- **Classmates expected to customize it.** They asked many questions about how to change the pill frequency and amount, thinking the machine was fully customizable at the demo.
+- **The touchscreen was a good addition.** Many classmates commented that it added a nice UI to the physical device.
+
+Videos: [user testing](media/demo_user_testing.mp4), [touchscreen](media/demo_touchscreen.mp4).
 
 ### 3.10 Software and electronics on the brain Pi
 - **Face recognition tuned to the demo camera.** Enrolling each person on the camera and angle used at the demo gave verification scores of 0.74–0.94 in about 0.1 s (a match needs 0.40). The same person enrolled on a different camera scored 0.52.
@@ -277,6 +302,8 @@ what they said, and what we changed afterwards. Videos: [user testing](media/dem
 - The two Pis find each other by IP address on the network. On a new network the hands Pi's broker address has to be updated.
 
 ### 3.12 What we would do next
+- A guest mode, or a way to enroll a face from the touchscreen, so anyone can try Dr. Simi without our team present.
+- A screen for changing the schedule and pill amounts, so a caretaker can set them on the device, as in our storyboard.
 - Round tablets with a round tube and pocket, which is the most common real pill shape.
 - A pill-drop sensor (break-beam or the APDS-9960) to confirm each dose and retry on a jam.
 - A separate 5 V supply for the servos.
@@ -394,10 +421,6 @@ python3 demo_dr_simi.py
 ## 5. Video
 
 Click a picture to open the video (GitHub plays it in the browser).
-
-### Final system, full flow
-**TODO (team):** record one take of the finished system: dose due → face check → press green → pills drop →
-"taken" on the screen; then a wrong person → not recognized → red. Add it to `media/` and link it here. (we should have one from the expo day) 
 
 ### Final demo session, Dec 7
 
